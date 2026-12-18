@@ -1,8 +1,5 @@
-python-dotenv==1.2.4
-pymupdf==2.1
-ollama==0.6.3
-pydantic==2.14.2
-pytest==9.2.0
+-r requirements-agente.txt
+pymupdf>=1.24,<2
 pdfplumber==0.11.10
 chromadb==1.5.9
 gradio==6.31.0
