@@ -1,0 +1,59 @@
+"""Cliente de saída. Só executa consultas e gera prévias, nunca confirma."""
+import os
+import time
+from urllib.parse import urlsplit
+
+import httpx
+import ollama
+
+from src.agente import Sessao, executar
+
+
+def preparar():
+    from src.indice.busca_hibrida import buscar_com_modo
+    modelo = os.getenv("LLM_MODEL", "llama3.2")
+    modo = os.getenv("RETRIEVAL", "hibrida")
+    cliente = ollama.Client(timeout=120)
+    cliente.show(modelo)
+    if modo != "bm25":
+        cliente.show(os.getenv("EMBEDDING_MODEL", "bge-m3"))
+    if not buscar_com_modo("taxa de inscrição", k=1, modo=modo,
+                            estrategia=os.getenv("CHUNKING", "titulo")):
+        raise RuntimeError("Índice do edital vazio.")
+    cliente.chat(model=modelo, messages=[], keep_alive="30m")
+    print("Modelo e índice prontos.", flush=True)
+
+
+def ciclo(api):
+    r = api.post("/worker/reservar")
+    r.raise_for_status()
+    tarefa = r.json()
+    if not tarefa:
+        return
+    resultado = {"id": tarefa["id"], "reserva": tarefa["reserva"]}
+    try:
+        estado = Sessao(historico=tarefa["historico"])
+        resposta = executar(tarefa["pergunta"], estado)
+        resultado.update(resposta=resposta, historico=estado.historico,
+                         passos=estado.passos, pendente=estado.pendente)
+    except Exception as erro:
+        print("Erro de processamento:", type(erro).__name__, flush=True)
+        resultado["erro"] = True
+    api.post("/worker/concluir", json=resultado).raise_for_status()
+
+
+def trabalhar(url, token, parar):
+    destino = urlsplit(url)
+    local = destino.scheme == "http" and destino.hostname in {"localhost", "127.0.0.1"}
+    if (not destino.hostname or (not local and destino.scheme != "https") or destino.username
+            or destino.password or destino.query or destino.fragment or destino.path not in ("", "/")
+            or len(token) < 32):
+        raise ValueError("Confira WORKER_URL (origem HTTPS) e WORKER_TOKEN.")
+    with httpx.Client(base_url=url, headers={"Authorization": "Bearer " + token},
+                      timeout=25, follow_redirects=False) as api:
+        while not parar.is_set():
+            try:
+                ciclo(api)
+            except httpx.HTTPError as erro:
+                print("Fila indisponível:", type(erro).__name__, flush=True)
+                parar.wait(5)
