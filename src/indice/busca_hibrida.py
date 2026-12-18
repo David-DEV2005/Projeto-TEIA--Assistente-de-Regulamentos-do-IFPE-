@@ -132,7 +132,8 @@ def fundir_rrf(listas, k, constante=60):
 
 def buscar_com_modo(pergunta, k=5, estrategia="titulo", selecao=None, modo="hibrida", candidatos=20):
     """Devolve lista de dicts: id, texto, meta, score, origem."""
-    from src.indice.busca import buscar            # so precisa do Ollama/Chroma nos modos vetorial e hibrida
+    if modo != "bm25":
+        from src.indice.busca import buscar
 
     if modo == "vetorial":
         return [{"id": r["id"], "texto": r["texto"], "meta": r["meta"], "score": r["score"],

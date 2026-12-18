@@ -82,7 +82,7 @@ def responder(pergunta, selecao=None, versao=None, k=None):
             saida.update(encontrou=r.encontrou, resposta=r.resposta.strip())
             usados = r.trechos_usados if r.encontrou else []
             if r.encontrou and not usados:           # respondeu mas nao disse em que se baseou
-                usados, saida["citacao_automatica"] = [1, 2], True
+                usados, saida["citacao_automatica"] = list(range(1, min(2, len(resultados)) + 1)), True
     t_llm = time.time() - t1
 
     vistos, fontes = set(), []
