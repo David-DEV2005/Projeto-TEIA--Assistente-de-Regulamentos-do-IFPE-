@@ -1,4 +1,92 @@
-# Assistente de Regulamentos — Edital de Ingresso IFPE 2027.1
+# Agente de Ingresso IFPE 2027.1
+
+Um candidato precisa entender o edital, calcular a renda familiar por pessoa
+e esclarecer dúvidas com a comissão. Na 2ª unidade de TEIA, o candidato pode
+fazer essas tarefas na mesma conversa e revisar um pedido antes de salvá-lo.
+
+[Assistir à demonstração em MP4 (34 s, Full HD)](docs/demonstracao.mp4) ·
+[Requisitos da segunda unidade](https://drive.google.com/file/d/1mEDwIXNhg1vb2J1I66L_v0REcKuhY4aj/view)
+
+O vídeo mostra uma conversa no navegador com o Chat do candidato. O agente
+consulta a taxa de graduação no edital, calcula a renda por pessoa e prepara
+um requerimento sobre a comprovação dessa renda. Após a revisão, o clique em
+“Confirmar e salvar TXT” grava o rascunho localmente, sem enviar à comissão.
+Os tempos de espera foram encurtados na edição.
+
+## Executar o agente
+
+Com o Ollama em execução e um ambiente virtual ativo, rode na raiz do projeto.
+Use `ollama list` para escolher um modelo local em `LLM_MODEL` no arquivo
+`.env` (copie `.env.example` se necessário). O padrão é `llama3.2`.
+
+```bash
+python -m pip install -r requirements-agente.txt
+python -m uvicorn app.agente:app --host 127.0.0.1 --port 7860
+```
+
+Abra [o agente local](http://127.0.0.1:7860). A instalação acima permite
+simular renda e criar rascunhos. Para perguntas sobre o edital, siga a
+instalação completa e a preparação do índice abaixo. Para a busca híbrida no
+Windows, use um ambiente virtual com Python 3.14. O ChromaDB 1.5.9 depende do
+ONNX Runtime, cuja versão 1.32.0 não oferece pacote Windows para Python 3.15.
+O Python 3.15 do sistema pode continuar instalado.
+Para usar apenas a busca lexical com os chunks já gerados em
+`data/processed/chunks.json`, configure `RETRIEVAL=bm25` e `CHUNKING=titulo`.
+Esse modo dispensa ChromaDB e o modelo de embeddings.
+
+## Arquitetura e decisões
+
+```mermaid
+flowchart TD
+    U[Candidato] --> W[Interface web FastAPI]
+    W --> S[Memória da sessão]
+    S --> L{Ollama escolhe uma ação}
+    L --> V[Validação Pydantic]
+    V --> B[buscar_regulamento · RAG v3]
+    V --> C[calcular_renda]
+    B --> L
+    C --> L
+    V --> P[gerar_requerimento · prévia]
+    P --> H{Confirmação humana}
+    H -->|Sim| F[Arquivo TXT local]
+    H -->|Não| D[Descartar]
+    V -->|Finalizar| W
+```
+
+| Ferramenta | Entrada | Resultado |
+|---|---|---|
+| `buscar_regulamento` | Pergunta sobre o edital | Resposta do RAG com referências de tópico e página ou indicação de informação ausente. |
+| `calcular_renda` | Renda mensal total em reais e número de pessoas | Divisão arredondada em centavos. A simulação não decide elegibilidade. |
+| `gerar_requerimento` | Assunto e pedido de esclarecimento | Prévia para revisão. A confirmação grava um TXT em `data/rascunhos/`, sem envio externo. |
+
+Em [src/agente.py](src/agente.py), o modelo escolhe a cada passo uma
+ferramenta ou a resposta final. O limite de seis decisões inclui tentativas
+inválidas. Cada cartão de conversa mostra a trajetória com argumentos,
+resultados e número de passos. O modelo não tem acesso à ação de confirmar.
+
+A janela mantém quatro pares de pergunta e resposta por sessão para retomar
+valores recentes sem reenviar toda a conversa ao modelo. Os detalhes dos
+passos ficam fora da memória enviada nos turnos seguintes. A interface local
+usa um processo e guarda até 100 sessões em RAM, descartando primeiro a menos
+recentemente usada. Recarregar a página inicia outra conversa. Limpar a
+sessão remove o histórico e preserva os arquivos já salvos. Use somente
+dados fictícios ou anonimizados. As trajetórias exibem os textos informados.
+
+## Roteiro da demonstração em sala
+
+1. Pergunte “Calcule a renda mensal por pessoa para R$ 3.000 e 4 pessoas”.
+   Abra a trajetória e confira R$ 750,00.
+2. Peça “Gere um requerimento perguntando como comprovar essa renda”.
+   Confira a retomada do valor, cancele e repita para demonstrar a confirmação.
+3. Com o índice preparado, pergunte “Até quando posso pagar a taxa de inscrição?”.
+   Confira o tópico e a página da resposta no PDF.
+
+Execute `python -m pytest -q` para avaliar o fluxo com decisões controladas,
+incluindo chamadas encadeadas, argumentos inválidos, limite, janela, busca
+BM25 com trecho sintético e proteção contra confirmação repetida. Os testes
+de ingestão que exigem os arquivos processados são pulados se eles faltarem.
+
+## Base de consulta da primeira unidade
 
 Assistente de perguntas e respostas sobre o Edital de Ingresso do IFPE (curso técnico,
 2027.1), construído com RAG (*Retrieval-Augmented Generation*) e executado **100% em
@@ -45,7 +133,7 @@ fontes e um painel de detalhes com os trechos recuperados, tempos e número de t
 
 ## Requisitos
 
-- Python 3.10+ (testado em 3.14)
+- Python 3.14 de 64 bits para a instalação completa no Windows
 - [Ollama](https://ollama.com) rodando localmente, com os modelos:
   - `llama3.2` (geração)
   - `bge-m3` (embeddings)
@@ -54,17 +142,13 @@ fontes e um painel de detalhes com os trechos recuperados, tempos e número de t
 ## Instalação
 
 ```bash
-git clone <url-do-repositorio>
-cd assistente-regulamentos-ifpe
+# Na raiz do repositório, no PowerShell com Python 3.14 instalado
+py -3.14 -m venv .venv/hibrida
+.venv\hibrida\Scripts\Activate.ps1
 
-python -m venv .venv
-.venv\Scripts\activate        # Windows
-# source .venv/bin/activate    # Linux/macOS
+python -m pip install -r requirements.txt
 
-pip install -r requirements.txt
-
-copy .env.example .env         # Windows
-# cp .env.example .env         # Linux/macOS
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
 As configurações do `.env` (com os valores usados no desenvolvimento):
@@ -86,22 +170,58 @@ TEMPERATURE=0.1
 Coloque o PDF do edital em `data/raw/` e, com o Ollama rodando:
 
 ```bash
-ollama serve                              # se ainda não estiver rodando
-ollama pull llama3.2 bge-m3
+# Se necessário, execute ollama serve em outro terminal
+ollama pull llama3.2
+ollama pull bge-m3
 
 python src/ingestion/extrair_texto.py     # data/processed/paginas.json
 python src/ingestion/tabelas.py           # data/processed/tabelas.json
 python src/ingestion/chunker.py           # data/processed/chunks.json
-python src/indice/indexar.py              # chroma_db/ (coleção edital_titulo)
+python src/ingestion/chunker_fixo.py      # data/processed/chunks_fixos.json
+python src/indice/indexar.py titulo       # chroma_db/ (coleção edital_titulo)
+python src/indice/indexar.py fixo         # comparação com edital_fixo
 ```
 
 Todos os comandos devem ser executados **a partir da raiz do projeto** (os caminhos de
 `data/` e `chroma_db/` são relativos ao diretório de trabalho). Rodar o `indexar.py`
 de novo recria a coleção do zero.
 
+### Testar a integração no PowerShell
+
+Com as duas coleções prontas, o Ollama ativo e `RETRIEVAL=hibrida` no
+`.env`, execute na raiz do projeto. O caminho explícito seleciona o ambiente
+3.14 mesmo quando o comando global `python` abre o 3.15.
+
+```powershell
+$env:TESTAR_CHROMA = "1"
+.venv\hibrida\Scripts\python.exe -m pytest -q
+.venv\hibrida\Scripts\python.exe src/avaliacao/avaliar_busca.py ambos
+.venv\hibrida\Scripts\python.exe -m uvicorn app.agente:app --host 127.0.0.1 --port 7860
+```
+
+### Resultados da recuperação no edital 41/2026
+
+Rodada de 18/12/2026 com as 14 perguntas de referência, Python 3.14.11,
+ChromaDB 1.5.9, ONNX Runtime 1.32.0 e embeddings locais `bge-m3`.
+A busca híbrida combina até 20 candidatos de cada método por RRF.
+
+| Divisão | Busca | Top 1 | Top 3 | Top 5 | MRR@10 |
+|---|---|---:|---:|---:|---:|
+| Títulos | BM25 | 11/14 | 11/14 | 12/14 | 0,82 |
+| Títulos | Vetorial | 11/14 | 13/14 | 14/14 | 0,86 |
+| Títulos | Híbrida | 12/14 | 14/14 | 14/14 | 0,92 |
+| Tamanho fixo | BM25 | 5/14 | 10/14 | 11/14 | 0,55 |
+| Tamanho fixo | Vetorial | 10/14 | 14/14 | 14/14 | 0,85 |
+| Tamanho fixo | Híbrida | 8/14 | 11/14 | 13/14 | 0,71 |
+
+O melhor MRR foi obtido com `CHUNKING=titulo` e `RETRIEVAL=hibrida`.
+Um acerto indica que pelo menos um trecho entre os primeiros resultados
+contém todas as expressões esperadas. A correção da resposta redigida pelo
+modelo é avaliada separadamente.
+
 ## Uso
 
-### Interface web
+### Interface original de consulta (Gradio)
 
 ```bash
 python app/app.py
