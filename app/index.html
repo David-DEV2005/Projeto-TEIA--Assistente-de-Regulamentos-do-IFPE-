@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>Chat do candidato • IFPE</title>
+<style>
+*{box-sizing:border-box}
+:root{--verde:#195128;--acao:#146c36;--linha:#dae4de;--cinza:#52665b}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#f5f8f6;color:#192f24;font:16px/1.55 "Segoe UI",Arial,sans-serif}
+header{background:linear-gradient(110deg,#195128,#146433);border-bottom:4px solid #85bd43;color:white}
+nav,main,.base{width:min(100% - 36px,860px);margin:auto}
+nav,.marca,button,a,.linha,.botoes,.origem{display:flex;align-items:center;gap:10px}
+nav{min-height:84px;justify-content:space-between}
+.marca{gap:15px}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.icone{background:#fff;color:var(--verde);border-radius:14px;display:grid;place-items:center;width:46px;height:46px;position:relative}
+.icone svg{width:27px;height:27px}
+.icone:after{content:"";position:absolute;right:-3px;top:-3px;background:#df3737;border:3px solid var(--verde);width:10px;height:10px;border-radius:50%}
+h1{font-size:23px;line-height:1.25;margin:0;letter-spacing:-.6px}
+small{font-size:13px;color:#e0f1e3}
+button,a{font:inherit;font-weight:600;font-size:14px;cursor:pointer;border:1px solid var(--linha);background:white;color:var(--verde);border-radius:10px;padding:10px 15px}
+button:hover,a:hover{background:#edf7ef}
+button:disabled{opacity:.55;cursor:wait}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #e4af33;outline-offset:3px}
+#nova{color:white;background:transparent;border-color:#ffffff70}
+#nova:hover{background:#ffffff18}
+#rolagem{flex:1;overflow:auto;scrollbar-gutter:stable both-edges}
+main{padding:30px 0 18px}
+.origem{font-weight:650;color:var(--verde);font-size:14px;margin-bottom:8px}
+.origem svg{background:#dceede;padding:5px;width:30px;height:30px;border-radius:50%}
+article{margin-bottom:22px;max-width:88%;width:fit-content}
+.balao{padding:15px 19px;border:1px solid var(--linha);border-radius:4px 18px 18px;background:white;overflow-wrap:anywhere;white-space:pre-wrap;box-shadow:0 2px 4px #163f2610}
+.eu{margin-left:auto}
+.eu .balao{background:var(--acao);color:white;border:none;border-radius:18px 4px 18px 18px}
+.eu .origem{justify-content:flex-end}
+h2{font-size:21px;letter-spacing:-.4px;margin:0 0 4px}
+#sugestoes{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
+#sugestoes button{text-align:left;border-radius:20px;border-color:#bdd4c3;font-weight:500;padding:8px 14px}
+#sugestoes svg{width:17px}
+details,.fonte{font-size:13px;color:var(--cinza);margin-top:10px}
+.fonte{border-top:1px solid var(--linha);padding-top:10px}
+summary{cursor:pointer;color:var(--acao);width:fit-content}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:8px 0}
+details pre{font-family:monospace;max-height:245px;overflow:auto;padding:12px;background:#ebf1ed;border-radius:10px}
+footer{background:linear-gradient(transparent,#f5f8f6 10%);padding:8px 0 15px}
+.linha{padding:9px 10px 9px 17px;background:white;border:1px solid #a9c3b1;border-radius:16px;box-shadow:0 4px 14px #163f260c}
+.linha:focus-within{outline:2px solid var(--acao)}
+textarea{font:inherit;resize:none;flex:1;min-width:0;max-height:128px;border:0;outline:none;padding:5px 0;background:transparent;color:inherit}
+.primario{background:var(--acao);border-color:transparent;color:white}
+.primario:hover{background:#10562b}
+.rodape{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--cinza)}
+a{background:none;padding:0;border:none;gap:5px;font-size:13px}
+a svg{width:15px}
+#aviso{color:#932c22}
+#painel{border:1px solid #9bb8a2;border-radius:14px;background:white;padding:18px;margin:10px 0}
+#previa{max-height:32dvh;overflow:auto}
+.botoes{flex-wrap:wrap}
+[hidden]{display:none!important}
+@media(max-width:600px){
+nav,main,.base{width:calc(100% - 24px)}
+nav{min-height:72px}.marca{gap:9px}.icone{width:36px;height:36px}
+h1{font-size:18px}small{font-size:11px}article{max-width:96%}
+#nova span,#enviar span,.dica{display:none}#nova,#enviar{padding:10px}
+main{padding-top:18px}.balao{padding:13px}h2{font-size:19px}
+.rodape{justify-content:center}footer{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+}
+</style>
+</head>
+<body>
+<svg style="display:none" aria-hidden="true"><symbol id="chat" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z"/><path d="M8 9h8m-8 4h5"/></symbol></svg>
+<header><nav>
+<div class="marca"><div class="icone"><svg aria-hidden="true"><use href="#chat"/></svg></div>
+<div><h1>Chat do candidato</h1><small>Processo de Ingresso IFPE 2027.1</small></div></div>
+<button id="nova" aria-label="Nova conversa" title="Nova conversa"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Nova conversa</span></button>
+</nav></header>
+<div id="rolagem">
+<main>
+<article id="inicio">
+<div class="origem"><svg aria-hidden="true"><use href="#chat"/></svg>Assistente</div>
+<div class="balao"><h2>Olá! Como posso ajudar?</h2>Consulte o edital, simule a renda por pessoa ou prepare um pedido de esclarecimento.</div>
+<div id="sugestoes">
+<button><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/></svg>Quando terminam as inscrições?</button>
+<button><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>Quanto custa a inscrição para graduação?</button>
+<button><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM9 11h7m-7 4h5"/></svg>Como pedir isenção da taxa?</button>
+</div></article>
+<div id="conversa" role="log" aria-label="Conversa" aria-live="polite"></div>
+<div id="espera" role="status" hidden>O assistente está respondendo…</div>
+</main></div>
+<footer><div class="base">
+<div id="aviso" role="alert"></div>
+<section id="painel" hidden>
+<strong>Revise antes de salvar</strong>
+<pre id="previa"></pre>
+<div class="botoes"><button class="primario" id="confirmar">Confirmar e salvar TXT</button><button id="cancelar">Cancelar</button></div>
+</section>
+<form id="formulario">
+<div class="linha"><textarea rows="1" aria-label="Mensagem" id="pergunta" required maxlength="1000" placeholder="Digite sua dúvida…"></textarea>
+<button class="primario" id="enviar" aria-label="Enviar mensagem"><span>Enviar</span><svg viewBox="0 0 24 24"><path d="m3 3 18 9-18 9 3-9zM6 12h15"/></svg></button></div>
+</form>
+<div class="rodape"><span class="dica">Enter para enviar · Shift + Enter para pular linha</span>
+<a href="https://portal.ifpe.edu.br/ingresso/ingresso-2027-1-1/" target="_blank" rel="noopener">Consulte o edital no portal do IFPE<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4 9 15M10 5H4v15h15v-6"/></svg></a></div>
+</div></footer>
+<script>
+const el = id => document.getElementById(id)
+const campo = el('pergunta')
+let sessao = '', ocupado = false
+function criar(pai, tag, texto = '', classe = '') {
+  const filho = document.createElement(tag)
+  filho.className = classe
+  filho.textContent = texto
+  pai.append(filho)
+  return filho
+}
+function mensagem(texto, minha = false) {
+  const bloco = criar(el('conversa'), 'article', '', minha ? 'eu' : 'bot')
+  if (minha) criar(bloco, 'div', 'Você', 'origem')
+  else bloco.append(el('inicio').querySelector('.origem').cloneNode(true))
+  const corpo = criar(bloco, 'div', '', 'balao')
+  if (minha) corpo.textContent = texto
+  else texto.split('**').forEach((parte, i) => {
+    if (i % 2) criar(corpo, 'strong', parte)
+    else corpo.append(parte)
+  })
+  return bloco
+}
+function resposta(dados) {
+  const texto = dados.resposta.split('\n\nConsultas realizadas\n')[0]
+  const bloco = mensagem(texto)
+  const fontes = new Set()
+  for (const passo of dados.passos) {
+    if (passo.decisao?.acao !== 'buscar_regulamento') continue
+    const citacoes = passo.resultado?.split('\nFontes: ')[1]
+    citacoes?.split(' • ').forEach(f => fontes.add(f))
+  }
+  if (fontes.size) criar(bloco.lastChild, 'div', 'Fonte: ' + [...fontes].join('\n'), 'fonte')
+  if (dados.passos.length) {
+    const detalhes = criar(bloco, 'details')
+    const n = dados.passos.length
+    criar(detalhes, 'summary', 'Trajetória · ' + n + (n === 1 ? ' passo' : ' passos'))
+    criar(detalhes, 'pre', JSON.stringify(dados.passos, null, 2))
+  }
+  return bloco
+}
+function ajustar() {
+  campo.style.height = 'auto'
+  campo.style.height = campo.scrollHeight + 'px'
+}
+function fim() { el('rolagem').scrollTop = el('rolagem').scrollHeight }
+async function enviar(acao) {
+  const pergunta = acao === 'perguntar' ? campo.value.trim() : ''
+  if (ocupado || (acao === 'perguntar' && !pergunta)) return
+  ocupado = true
+  const previa = el('previa').textContent
+  const inicial = !sessao
+  const controles = document.querySelectorAll('button,textarea')
+  controles.forEach(c => c.disabled = true)
+  el('aviso').textContent = ''
+  el('sugestoes').hidden = true
+  const escolha = acao === 'confirmar' ? 'Confirmar e salvar TXT' : 'Cancelar rascunho'
+  const envio = acao === 'limpar' ? null : mensagem(pergunta || escolha, true)
+  if (pergunta) { campo.value = ''; ajustar() }
+  el('espera').hidden = acao !== 'perguntar'
+  fim()
+  try {
+    const r = await fetch('/agente', {method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({acao, sessao, pergunta, previa})})
+    const dados = await r.json()
+    if (!r.ok) throw Error(typeof dados.detail === 'string' ? dados.detail : 'Confira a mensagem.')
+    sessao = dados.sessao || ''
+    el('espera').hidden = true
+    el('previa').textContent = dados.previa || ''
+    el('painel').hidden = !dados.previa
+    el('formulario').hidden = !!dados.previa
+    document.querySelector('.dica').hidden = !!dados.previa
+    if (acao === 'limpar') {
+      el('conversa').replaceChildren()
+      el('sugestoes').hidden = false
+      campo.value = ''
+      ajustar()
+    } else {
+      const bloco = resposta(dados)
+      if (acao === 'confirmar' && !dados.previa) criar(bloco, 'pre', previa)
+      fim()
+      if (bloco.getBoundingClientRect().top < el('rolagem').getBoundingClientRect().top)
+        bloco.scrollIntoView({block:'start'})
+    }
+  } catch (erro) {
+    envio?.remove()
+    el('sugestoes').hidden = !inicial
+    if (pergunta) { campo.value = pergunta; ajustar() }
+    el('aviso').textContent = erro.message
+  } finally {
+    el('espera').hidden = true
+    controles.forEach(c => c.disabled = false)
+    ocupado = false
+    if (!el('formulario').hidden) campo.focus({preventScroll:true})
+  }
+}
+campo.oninput = ajustar
+campo.onkeydown = e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    e.preventDefault()
+    enviar('perguntar')
+  }
+}
+el('formulario').onsubmit = e => { e.preventDefault(); enviar('perguntar') }
+el('nova').onclick = () => enviar('limpar')
+el('confirmar').onclick = () => enviar('confirmar')
+el('cancelar').onclick = () => enviar('cancelar')
+for (const botao of el('sugestoes').children) {
+  botao.onclick = () => { campo.value = botao.textContent; enviar('perguntar') }
+}
+</script>
+</body>
+</html>
