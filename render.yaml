@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: teia-chat-ifpe
+    runtime: python
+    plan: free
+    branch: master
+    buildCommand: python -m pip install -r requirements-agente.txt
+    startCommand: python -m uvicorn app.agente:app --host 0.0.0.0 --port $PORT --workers 1 --no-access-log
+    healthCheckPath: /live
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.12"
+      - key: MODO_FILA
+        value: "1"
+      - key: WORKER_TOKEN
+        sync: false
+      - key: DEMO_PASSWORD
+        sync: false

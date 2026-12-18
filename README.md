@@ -61,8 +61,9 @@ flowchart TD
 
 Em [src/agente.py](src/agente.py), o modelo escolhe a cada passo uma
 ferramenta ou a resposta final. O limite de seis decisões inclui tentativas
-inválidas. Cada cartão de conversa mostra a trajetória com argumentos,
-resultados e número de passos. O modelo não tem acesso à ação de confirmar.
+inválidas. A API registra argumentos, resultados e número de passos no
+arquivo local `data/logs/trajetorias.jsonl`. A interface mostra as fontes
+e oferece o download do TXT após a confirmação. O modelo não pode confirmar.
 
 A janela mantém quatro pares de pergunta e resposta por sessão para retomar
 valores recentes sem reenviar toda a conversa ao modelo. Os detalhes dos
@@ -75,7 +76,8 @@ dados fictícios ou anonimizados. As trajetórias exibem os textos informados.
 ## Roteiro da demonstração em sala
 
 1. Pergunte “Calcule a renda mensal por pessoa para R$ 3.000 e 4 pessoas”.
-   Abra a trajetória e confira R$ 750,00.
+   Confira R$ 750,00. Para mostrar a trajetória ao professor, use
+   `Get-Content data/logs/trajetorias.jsonl -Tail 1 -Encoding utf8` no servidor.
 2. Peça “Gere um requerimento perguntando como comprovar essa renda”.
    Confira a retomada do valor, cancele e repita para demonstrar a confirmação.
 3. Com o índice preparado, pergunte “Até quando posso pagar a taxa de inscrição?”.
@@ -85,6 +87,66 @@ Execute `python -m pytest -q` para avaliar o fluxo com decisões controladas,
 incluindo chamadas encadeadas, argumentos inválidos, limite, janela, busca
 BM25 com trecho sintético e proteção contra confirmação repetida. Os testes
 de ingestão que exigem os arquivos processados são pulados se eles faltarem.
+
+## Demonstração remota
+
+No PowerShell, execute os scripts na raiz do projeto. No computador com
+Ollama, prepare os modelos e o índice conforme as seções abaixo. O script
+verifica o modelo de geração, testa a busca e pré-carrega o modelo antes
+de iniciar. Mantenha o terminal aberto e o computador ligado. A solicitação
+para evitar suspensão por inatividade dura apenas durante a demonstração.
+
+### Opção com worker e endereço estável
+
+O arquivo [render.yaml](render.yaml) configura um serviço web gratuito no
+Render. Ao criar um Blueprint, informe WORKER_TOKEN e DEMO_PASSWORD como
+segredos. A rota pública `/live` confirma que a API está no ar, inclusive
+quando o PC está desligado. A rota protegida `/health` verifica o contato
+recente do worker. Inicie o worker antes da apresentação e encerre-o ao
+terminar, pois suas consultas periódicas mantêm o serviço em atividade.
+
+O navegador conversa com a API. A API enfileira a pergunta e os quatro
+turnos recentes. O worker do PC reserva tarefas por HTTPS, executa o agente
+com Ollama e ChromaDB e devolve o resultado. O servidor da API mantém as
+sessões, registra a trajetória e salva o TXT após a confirmação do candidato.
+O PC que processa não precisa aceitar conexões externas.
+
+1. Em uma hospedagem com HTTPS, instale `requirements-agente.txt`.
+   Use uma única instância com um processo e configure os segredos no painel.
+   Defina `MODO_FILA=1`, `WORKER_TOKEN` e `DEMO_PASSWORD`. Gere cada segredo
+   separadamente com `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
+2. Inicie a API com `python -m uvicorn app.agente:app --host 0.0.0.0 --port $PORT`
+   em um serviço que fornece a variável PORT. A API exige autenticação.
+3. No PC, acrescente ao `.env` apenas `WORKER_URL` com a origem HTTPS da API
+   e `WORKER_TOKEN` com o mesmo token do servidor. Rode
+   `.\iniciar-demo.ps1 -Modo worker`. O token é exclusivo do worker.
+4. No notebook, abra a URL da API com usuário `demo` e a senha DEMO_PASSWORD.
+   Confira `/health` antes da apresentação. A fila é mantida em memória,
+   admite quatro pedidos simultâneos e expira cada pedido em 85 segundos.
+   Reiniciar a API perde sessões e tarefas pendentes. Em hospedagem com disco
+   temporário, baixe os arquivos antes de reiniciar.
+
+### Ensaio e túnel temporário
+
+Para os modos com túnel, instale o `cloudflared` oficial no PATH ou coloque
+`cloudflared.exe` em `.venv/`. Os scripts usam a porta local 7861. Nenhum
+túnel aponta para a porta do Ollama.
+
+| Comando | Comportamento |
+|---|---|
+| `.\iniciar-demo.ps1 -Modo local` | Ensaio com fila e worker na máquina, sem túnel. |
+| `.\iniciar-demo.ps1 -Modo ensaio` | Ensaio com API e worker na máquina, com o worker consultando a URL HTTPS do túnel. |
+| `.\iniciar-demo.ps1 -Modo chat` | Chat e processamento no PC. O colega usa o endereço temporário e a senha impressos no terminal. |
+| `.\iniciar-demo.ps1 -Modo api` | API com fila no notebook e túnel. Configure WORKER_TOKEN nos dois computadores. Atualize WORKER_URL no PC a cada novo túnel. |
+| `.\encerrar-demo.ps1` | Solicita o encerramento dos serviços iniciados pelo script neste computador. |
+
+No modo chat, a alternativa `-Emails 'nome@example.org'` usa autenticação
+por e-mail do Quick Tunnel (cloudflared 2026.9.2 ou posterior). Sem e-mails,
+o acesso usa usuário `demo` e senha aleatória por execução, salvo se houver
+DEMO_PASSWORD configurada. Compartilhe a senha em canal privado e use HTTPS.
+O endereço temporário depende do DNS da Cloudflare e muda a cada execução.
+Teste em uma segunda rede antes de sair de casa. Leve o vídeo offline e
+atualize as abas antigas do chat após reiniciar o servidor.
 
 ## Base de consulta da primeira unidade
 
