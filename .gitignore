@@ -7,3 +7,5 @@ chroma_db/
 .ipynb_checkpoints/
 data/raw/
 data/rascunhos/
+data/logs/
+.demo/

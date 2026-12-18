@@ -22,7 +22,7 @@ small{font-size:13px;color:#e0f1e3}
 button,a{font:inherit;font-weight:600;font-size:14px;cursor:pointer;border:1px solid var(--linha);background:white;color:var(--verde);border-radius:10px;padding:10px 15px}
 button:hover,a:hover{background:#edf7ef}
 button:disabled{opacity:.55;cursor:wait}
-button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #e4af33;outline-offset:3px}
+button:focus-visible,a:focus-visible{outline:3px solid #e4af33;outline-offset:3px}
 #nova{color:white;background:transparent;border-color:#ffffff70}
 #nova:hover{background:#ffffff18}
 #rolagem{flex:1;overflow:auto;scrollbar-gutter:stable both-edges}
@@ -38,11 +38,11 @@ h2{font-size:21px;letter-spacing:-.4px;margin:0 0 4px}
 #sugestoes{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
 #sugestoes button{text-align:left;border-radius:20px;border-color:#bdd4c3;font-weight:500;padding:8px 14px}
 #sugestoes svg{width:17px}
-details,.fonte{font-size:13px;color:var(--cinza);margin-top:10px}
+.fonte{font-size:13px;color:var(--cinza);margin-top:10px}
 .fonte{border-top:1px solid var(--linha);padding-top:10px}
-summary{cursor:pointer;color:var(--acao);width:fit-content}
+
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:8px 0}
-details pre{font-family:monospace;max-height:245px;overflow:auto;padding:12px;background:#ebf1ed;border-radius:10px}
+
 footer{background:linear-gradient(transparent,#f5f8f6 10%);padding:8px 0 15px}
 .linha{padding:9px 10px 9px 17px;background:white;border:1px solid #a9c3b1;border-radius:16px;box-shadow:0 4px 14px #163f260c}
 .linha:focus-within{outline:2px solid var(--acao)}
@@ -125,20 +125,20 @@ function mensagem(texto, minha = false) {
   return bloco
 }
 function resposta(dados) {
-  const texto = dados.resposta.split('\n\nConsultas realizadas\n')[0]
-  const bloco = mensagem(texto)
-  const fontes = new Set()
-  for (const passo of dados.passos) {
-    if (passo.decisao?.acao !== 'buscar_regulamento') continue
-    const citacoes = passo.resultado?.split('\nFontes: ')[1]
-    citacoes?.split(' • ').forEach(f => fontes.add(f))
-  }
-  if (fontes.size) criar(bloco.lastChild, 'div', 'Fonte: ' + [...fontes].join('\n'), 'fonte')
-  if (dados.passos.length) {
-    const detalhes = criar(bloco, 'details')
-    const n = dados.passos.length
-    criar(detalhes, 'summary', 'Trajetória · ' + n + (n === 1 ? ' passo' : ' passos'))
-    criar(detalhes, 'pre', JSON.stringify(dados.passos, null, 2))
+  const bloco = mensagem(dados.resposta)
+  if (dados.fontes.length)
+    criar(bloco.lastChild, 'div', 'Fonte: ' + dados.fontes.join('\n'), 'fonte')
+  if (dados.download) {
+    criar(bloco, 'pre', dados.download)
+    const baixar = criar(bloco, 'button', 'Baixar requerimento (.txt)', 'primario')
+    baixar.onclick = () => {
+      const arquivo = new Blob([dados.download], {type: 'text/plain;charset=utf-8'})
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(arquivo)
+      link.download = 'requerimento-ifpe.txt'
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+    }
   }
   return bloco
 }
@@ -180,7 +180,6 @@ async function enviar(acao) {
       ajustar()
     } else {
       const bloco = resposta(dados)
-      if (acao === 'confirmar' && !dados.previa) criar(bloco, 'pre', previa)
       fim()
       if (bloco.getBoundingClientRect().top < el('rolagem').getBoundingClientRect().top)
         bloco.scrollIntoView({block:'start'})

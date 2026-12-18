@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.agente import app
+from app import agente as web
 from src import agente
 
 cliente = TestClient(app)
@@ -69,20 +70,37 @@ def test_janela(monkeypatch):
 def test_interface(monkeypatch, tmp_path, escolha):
     monkeypatch.setattr(agente, "decidir", lambda _: pedido)
     monkeypatch.setattr(agente, "PASTA", tmp_path)
-    assert cliente.get("/").status_code == 200
+    monkeypatch.setattr(web, "LOG", tmp_path / "logs/execucao.jsonl")
+    pagina = cliente.get("/")
+    assert pagina.status_code == 200 and "Trajetória" not in pagina.text
     dados = cliente.post("/agente", json={"acao": "perguntar", "pergunta": "Gere pedido"}).json()
-    assert dados["previa"] and not list(tmp_path.iterdir())
+    assert dados["previa"] and not list(tmp_path.glob("*.txt"))
+    assert dados["download"] is None and "passos" not in dados
+    assert json.loads(web.LOG.read_text(encoding="utf-8"))["total"] == 1
     base = {"sessao": dados["sessao"], "acao": escolha}
     assert cliente.post("/agente", json=base).status_code == 409
     base["previa"] = dados["previa"]
-    assert cliente.post("/agente", json=base).status_code == 200
+    retorno = cliente.post("/agente", json=base)
+    assert retorno.status_code == 200
     assert cliente.post("/agente", json=base).status_code == 409
-    arquivos = list(tmp_path.iterdir())
+    arquivos = list(tmp_path.glob("*.txt"))
     if escolha == "confirmar":
         assert len(arquivos) == 1
         assert arquivos[0].read_text(encoding="utf-8") == dados["previa"]
+        assert retorno.json()["download"] == dados["previa"]
     else:
         assert not arquivos
+        assert retorno.json()["download"] is None
+
+
+def test_fontes_sem_trajetoria(monkeypatch, tmp_path):
+    monkeypatch.setattr(web, "LOG", tmp_path / "log.jsonl")
+    monkeypatch.setattr(agente, "decidir", Mock(side_effect=[
+        acao("buscar_regulamento", pergunta="Quanto custa?"), fim]))
+    monkeypatch.setattr(agente, "consultar", lambda _: "R$ 55\nFontes: Item 4.3 (p. 15)")
+    r = cliente.post("/agente", json={"acao": "perguntar", "pergunta": "Quanto custa?"})
+    assert r.json()["fontes"] == ["Item 4.3 (p. 15)"]
+    assert "passos" not in r.json() and "Consultas realizadas" not in r.json()["resposta"]
 
 
 def test_rag_bm25_com_um_trecho(tmp_path, monkeypatch):
