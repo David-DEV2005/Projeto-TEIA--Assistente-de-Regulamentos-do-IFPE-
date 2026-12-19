@@ -118,8 +118,10 @@ O PC que processa não precisa aceitar conexões externas.
 2. Inicie a API com `python -m uvicorn app.agente:app --host 0.0.0.0 --port $PORT`
    em um serviço que fornece a variável PORT. A API exige autenticação.
 3. No PC, acrescente ao `.env` apenas `WORKER_URL` com a origem HTTPS da API
-   e `WORKER_TOKEN` com o mesmo token do servidor. Rode
-   `.\iniciar-demo.ps1 -Modo worker`. O token é exclusivo do worker.
+   e `WORKER_TOKEN` com o mesmo token do servidor. No Windows, abra
+   `iniciar-worker.cmd` e deixe a janela aberta. Para finalizar, abra
+   `encerrar-worker.cmd`. Os atalhos usam o ambiente `.venv/hibrida` e
+   dispensam alterações na política do PowerShell. O token é exclusivo do worker.
 4. No notebook, abra a URL da API com usuário `demo` e a senha DEMO_PASSWORD.
    Confira `/health` antes da apresentação. A fila é mantida em memória,
    admite quatro pedidos simultâneos e expira cada pedido em 85 segundos.

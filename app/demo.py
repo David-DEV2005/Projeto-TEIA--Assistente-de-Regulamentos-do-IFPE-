@@ -48,20 +48,23 @@ def iniciar(modo, emails):
         os.environ["ANONYMIZED_TELEMETRY"] = "False"
         if modo != "api":
             os.environ["OLLAMA_HOST"] = "http://127.0.0.1:11434"
-            try:
-                httpx.get("http://127.0.0.1:11434/api/tags", timeout=3).raise_for_status()
-            except httpx.ConnectError:
-                abrir("ollama", "serve")
-                for _ in range(30):
-                    verificar()
-                    time.sleep(1)
-                    try:
-                        httpx.get("http://127.0.0.1:11434/api/tags", timeout=3).raise_for_status()
-                        break
-                    except httpx.ConnectError:
-                        continue
-                else:
-                    raise RuntimeError("Ollama indisponível.")
+            iniciado = False
+            limite = time.monotonic() + 90
+            while time.monotonic() < limite:
+                verificar()
+                try:
+                    httpx.get("http://127.0.0.1:11434/api/tags", timeout=5).raise_for_status()
+                    break
+                except httpx.ConnectError:
+                    if not iniciado:
+                        abrir("ollama", "serve")
+                        iniciado = True
+                except httpx.TimeoutException:
+                    # O servidor pode aceitar a conexão antes de concluir a inicialização.
+                    pass
+                time.sleep(1)
+            else:
+                raise RuntimeError("Ollama indisponível após 90 segundos.")
             from app.worker import preparar, trabalhar
             preparar()
             if modo == "worker":
