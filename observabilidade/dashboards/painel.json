@@ -1,0 +1,845 @@
+{
+  "uid": "teia",
+  "title": "TEIA · Chat do candidato",
+  "schemaVersion": 39,
+  "timezone": "browser",
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "tags": [
+    "IFPE",
+    "TEIA"
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "title": "API · Render",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teia-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "OFFLINE"
+                },
+                "1": {
+                  "text": "ONLINE"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"api\"}",
+          "legendFormat": "Estado",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Coletor · PC",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teia-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "OFFLINE"
+                },
+                "1": {
+                  "text": "ONLINE"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(time() - teia_pc_amostra_seconds < bool 30) * on(job,instance) up{job=\"worker\"}",
+          "legendFormat": "Estado",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Worker · contato",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teia-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "OFFLINE"
+                },
+                "1": {
+                  "text": "ONLINE"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(time() - teia_worker_contato_seconds < bool 45) * on(job,instance) up{job=\"worker\"}",
+          "legendFormat": "Estado",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Reserva na API",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teia-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "OFFLINE"
+                },
+                "1": {
+                  "text": "ONLINE"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "teia_worker_online * on(job,instance) up{job=\"api\"}",
+          "legendFormat": "Estado",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Tempo médio por etapa · 5 min",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teia-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(teia_navegador_seconds_sum[5m])) / sum(rate(teia_navegador_seconds_count[5m]))",
+          "legendFormat": "Navegador",
+          "instant": false
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(teia_http_seconds_sum{rota=\"/agente\"}[5m])) / sum(rate(teia_http_seconds_count{rota=\"/agente\"}[5m]))",
+          "legendFormat": "API /agente",
+          "instant": false
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(teia_fila_seconds_sum[5m])) / sum(rate(teia_fila_seconds_count[5m]))",
+          "legendFormat": "Fila",
+          "instant": false
+        },
+        {
+          "refId": "D",
+          "expr": "sum(rate(teia_processamento_seconds_sum[5m])) / sum(rate(teia_processamento_seconds_count[5m]))",
+          "legendFormat": "Processamento",
+          "instant": false
+        },
+        {
+          "refId": "E",
+          "expr": "sum(rate(teia_worker_http_seconds_sum{operacao=\"concluir\"}[5m])) / sum(rate(teia_worker_http_seconds_count{operacao=\"concluir\"}[5m]))",
+          "legendFormat": "Confirmação HTTP",
+          "instant": false
+          },
+          {
+            "refId": "F",
+            "expr": "sum(rate(teia_transporte_seconds_sum[5m])) / sum(rate(teia_transporte_seconds_count[5m]))",
+            "legendFormat": "Ciclo sem processamento",
+            "instant": false
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Respostas do chat · janela de 5 min",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teia-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(status) (increase(teia_http_total{rota=\"/agente\"}[5m]))",
+          "legendFormat": "HTTP {{status}}",
+          "instant": false
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Worker · tráfego dos corpos HTTP",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teia-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "min": 0,
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(teia_worker_bytes_total[2m])",
+          "legendFormat": "{{operacao}} · {{sentido}}",
+          "instant": false
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "API · tráfego dos corpos HTTP",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teia-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "min": 0,
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(teia_http_bytes_total[2m])",
+          "legendFormat": "{{rota}} · {{sentido}}",
+          "instant": false
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Placas de rede · tráfego total do PC",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teia-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "min": 0,
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(teia_rede{contador=~\"bytes_.*\",interface!~\"Loopback.*|vEthernet.*\"}[2m]) * 8",
+          "legendFormat": "{{interface}} · {{contador}}",
+          "instant": false
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Rede · pacotes por segundo",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teia-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "pps",
+          "min": 0,
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(teia_rede{contador=~\"packets_.*\",interface!~\"Loopback.*|vEthernet.*\"}[2m])",
+          "legendFormat": "{{interface}} · {{contador}}",
+          "instant": false
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "CPU, memória e GPU",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teia-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "teia_pc_cpu_percent",
+          "legendFormat": "CPU",
+          "instant": false
+        },
+        {
+          "refId": "B",
+          "expr": "teia_pc_ram_percent",
+          "legendFormat": "RAM",
+          "instant": false
+        },
+        {
+          "refId": "C",
+          "expr": "teia_pc_gpu_percent",
+          "legendFormat": "GPU",
+          "instant": false
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Memória e disco",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teia-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "teia_pc_ram_bytes",
+          "legendFormat": "RAM usada",
+          "instant": false
+        },
+        {
+          "refId": "B",
+          "expr": "teia_pc_vram_bytes",
+          "legendFormat": "VRAM usada",
+          "instant": false
+        },
+        {
+          "refId": "C",
+          "expr": "teia_pc_processo_bytes",
+          "legendFormat": "Processo Python",
+          "instant": false
+        },
+        {
+          "refId": "D",
+          "expr": "teia_pc_disco_livre_bytes",
+          "legendFormat": "Disco livre",
+          "instant": false
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "GPU · temperatura",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 6,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teia-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "min": 0,
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "teia_pc_gpu_temp_celsius",
+          "legendFormat": "NVIDIA",
+          "instant": false
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "GPU · potência",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 6,
+        "y": 36,
+        "w": 6,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teia-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "watt",
+          "min": 0,
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "teia_pc_gpu_watts",
+          "legendFormat": "NVIDIA",
+          "instant": false
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Fila · tarefas pendentes",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 36,
+        "w": 6,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teia-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "teia_pendentes",
+          "legendFormat": "Tarefas",
+          "instant": false
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "Worker · falhas em 5 min",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 18,
+        "y": 36,
+        "w": 6,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teia-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "increase(teia_worker_erros_total[5m])",
+          "legendFormat": "{{etapa}}",
+          "instant": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+name: teia-obs
+services:
+  coletor:
+    image: nginx@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
+    restart: unless-stopped
+    volumes:
+      - ./runtime/amostras:/usr/share/nginx/html:ro
+  prometheus:
+    image: prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    restart: unless-stopped
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./runtime/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./runtime/api-pass:/run/api-pass:ro
+      - prom:/prometheus
+  grafana:
+    image: grafana/grafana@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
+    restart: unless-stopped
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/teia/painel.json
+    volumes:
+      - ./grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./dashboards:/var/lib/teia:ro
+      - grafana:/var/lib/grafana
+  db:
+    image: postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: zabbix
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    volumes:
+      - banco:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "zabbix"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  zabbix:
+    image: zabbix/zabbix-server-pgsql@sha256:e43ef9986332572c39ea31a2ee43afb9e1edd66683f8db9d2e4ffbecd94b2009
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: &banco
+      DB_SERVER_HOST: db
+      POSTGRES_DB: zabbix
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+      ZBX_STARTHTTPAGENTPOLLERS: "2"
+  web:
+    image: zabbix/zabbix-web-nginx-pgsql@sha256:972566da06acb2683f22d17399a6e54e207342a6c7907d0d60d62ad4d4923500
+    restart: unless-stopped
+    depends_on: [zabbix]
+    ports: ["127.0.0.1:8081:8080"]
+    environment:
+      <<: *banco
+      ZBX_SERVER_HOST: zabbix
+      PHP_TZ: America/Recife
+volumes:
+  banco:
+  grafana:
+  prom:
