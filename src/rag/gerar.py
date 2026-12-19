@@ -13,6 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from dotenv import load_dotenv  # noqa: E402
+from app.rastros import etapa  # noqa: E402
 
 from src.indice.busca_hibrida import buscar_com_modo  # noqa: E402
 from src.rag.llm import gerar  # noqa: E402
@@ -40,6 +41,7 @@ def montar_contexto(resultados):
     )
 
 
+@etapa("ollama.resposta")
 def gerar_validado(prompt, n_trechos):
     """Chama o LLM em modo JSON e valida; tenta de novo se a saida for invalida."""
     mensagens = [{"role": "user", "content": prompt}]
@@ -61,7 +63,8 @@ def responder(pergunta, selecao=None, versao=None, k=None):
     modo = os.getenv("RETRIEVAL", "hibrida")
 
     t0 = time.time()
-    resultados = buscar_com_modo(pergunta, k, estrategia, selecao, modo)
+    with etapa("busca"):
+        resultados = buscar_com_modo(pergunta, k, estrategia, selecao, modo)
     t_busca = time.time() - t0
 
     modelo_prompt = (PROMPTS / f"{versao}.txt").read_text(encoding="utf-8")

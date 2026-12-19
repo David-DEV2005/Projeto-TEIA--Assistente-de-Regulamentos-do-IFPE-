@@ -6,7 +6,8 @@ from threading import Condition
 
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
-from app import metricas
+from fastapi.responses import Response
+from app import metricas, rastros
 
 rotas = APIRouter(prefix="/worker")
 condicao = Condition()
@@ -18,6 +19,12 @@ def autenticar(authorization):
     segredo = os.getenv("WORKER_TOKEN", "")
     if len(segredo) < 32 or not compare_digest(authorization.encode(), f"Bearer {segredo}".encode()):
         raise HTTPException(401, "Acesso negado.")
+
+
+@rotas.post("/rastros")
+def coletar(authorization: str = Header("")):
+    autenticar(authorization)
+    return Response(rastros.retirar(), media_type="application/x-protobuf")
 
 
 def ativo():
@@ -32,6 +39,7 @@ def processar(pergunta, estado, tempos=None):
             raise HTTPException(429, "Fila cheia. Aguarde alguns segundos.")
         chave = token_urlsafe()
         tarefa = {"pergunta": pergunta, "historico": estado.historico, "inicio": time.monotonic()}
+        tarefa["pai"] = rastros.contexto()
         tarefas[chave] = tarefa
         condicao.notify_all()
         try:
@@ -66,8 +74,11 @@ def reservar(authorization: str = Header("")):
                 t["reservado"] = time.monotonic()
                 t["espera"] = t["reservado"] - t.pop("inicio")
                 metricas.espera.observe(t["espera"])
+                fim = time.time_ns()
+                rastros.api.start_span("fila", context=rastros.propagador.extract({"traceparent": t["pai"]}),
+                                       start_time=fim-int(t["espera"]*1e9)).end(end_time=fim)
                 return {"id": chave, "reserva": t["reserva"], "pergunta": t["pergunta"],
-                        "historico": t["historico"]}
+                        "historico": t["historico"], "traceparent": t["pai"]}
     return {}
 
 

@@ -169,7 +169,8 @@ async function enviar(acao) {
     const dados = await r.json()
     if (acao === 'perguntar' && r.ok) {
       fetch('/telemetria', {method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({segundos:(performance.now()-inicio)/1000}),keepalive:true}).catch(()=>{})
+        body:JSON.stringify({segundos:(performance.now()-inicio)/1000,
+          pai:r.headers.get('traceparent') || ''}),keepalive:true}).catch(()=>{})
     }
     if (!r.ok) throw Error(typeof dados.detail === 'string' ? dados.detail : 'Confira a mensagem.')
     sessao = dados.sessao || ''

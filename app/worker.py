@@ -7,7 +7,8 @@ import httpx
 import ollama
 
 from src.agente import Sessao, executar
-from app import metricas
+from app import metricas, rastros
+from threading import Thread
 
 
 def enviar(api, operacao, **dados):
@@ -40,6 +41,11 @@ def ciclo(api):
     tarefa = r.json()
     if not tarefa:
         return
+    with rastros.etapa("worker", context=rastros.propagador.extract(tarefa)) as span:
+        resolver_tarefa(api, tarefa, span)
+
+
+def resolver_tarefa(api, tarefa, span):
     resultado = {"id": tarefa["id"], "reserva": tarefa["reserva"]}
     try:
         estado = Sessao(historico=tarefa["historico"])
@@ -52,8 +58,10 @@ def ciclo(api):
     except Exception as erro:
         metricas.erros.labels("execucao").inc()
         print("Erro de processamento:", type(erro).__name__, flush=True)
+        span.set_status(rastros.trace.StatusCode.ERROR)
         resultado["erro"] = True
-    enviar(api, "concluir", json=resultado)
+    with rastros.etapa("entrega"):
+        enviar(api, "concluir", json=resultado)
 
 
 def trabalhar(url, token, parar):
@@ -63,6 +71,8 @@ def trabalhar(url, token, parar):
             or destino.password or destino.query or destino.fragment or destino.path not in ("", "/")
             or len(token) < 32):
         raise ValueError("Confira WORKER_URL (origem HTTPS) e WORKER_TOKEN.")
+    if os.getenv("TEIA_RASTROS") == "1":
+        Thread(target=rastros.encaminhar, args=(url, token, parar), daemon=True).start()
     with httpx.Client(base_url=url, headers={"Authorization": "Bearer " + token},
                       timeout=25, follow_redirects=False) as api:
         while not parar.is_set():

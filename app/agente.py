@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
 from pydantic import BaseModel, Field
 
-from app import fila, metricas
+from app import fila, metricas, rastros
 from src.agente import Sessao, executar, resolver
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -31,6 +31,8 @@ LOG = Path(__file__).resolve().parents[1] / "data/logs/trajetorias.jsonl"
 
 @app.middleware("http")
 async def proteger(request, call_next):
+    if request.url.path == "/worker/rastros":
+        return await call_next(request)
     senha = os.getenv("DEMO_PASSWORD")
     if senha and request.url.path not in ("/live", "/worker/reservar", "/worker/concluir"):
         esperado = b"Basic " + base64.b64encode(f"demo:{senha}".encode())
@@ -41,7 +43,14 @@ async def proteger(request, call_next):
     inicio = perf_counter()
     status = "500"
     try:
-        resposta = await call_next(request)
+        if rota == "/agente":
+            with rastros.etapa("chat", rastros.api) as span:
+                resposta = await call_next(request)
+                resposta.headers["traceparent"] = rastros.contexto()
+                if resposta.status_code >= 400:
+                    span.set_status(rastros.trace.StatusCode.ERROR)
+        else:
+            resposta = await call_next(request)
         status = str(resposta.status_code)
     finally:
         if rota in ("/agente", "/worker/reservar", "/worker/concluir"):
@@ -70,12 +79,14 @@ def metricas_api():
 
 
 class TempoNavegador(BaseModel):
+    pai: str = Field(default="", max_length=55)
     segundos: float = Field(ge=0, le=600)
 
 
 @app.post("/telemetria", status_code=204)
 def medir_navegador(dados: TempoNavegador):
     metricas.navegador.observe(dados.segundos)
+    rastros.navegador(dados.pai, dados.segundos)
 
 
 def registrar(acao, passos):

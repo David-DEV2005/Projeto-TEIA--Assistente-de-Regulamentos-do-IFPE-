@@ -10,6 +10,8 @@ import ollama
 from dotenv import load_dotenv
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from app.rastros import etapa
+
 load_dotenv()
 LIMITE = 6
 JANELA = 4
@@ -75,6 +77,7 @@ class Sessao:
     pendente: str | None = None
 
 
+@etapa("ollama.decisao")
 def decidir(mensagens):
     r = ollama.Client(timeout=120).chat(
         model=os.getenv("LLM_MODEL", "llama3.2"), messages=mensagens, format=ESQUEMA,
