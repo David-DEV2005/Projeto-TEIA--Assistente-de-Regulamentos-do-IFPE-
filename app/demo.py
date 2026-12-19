@@ -68,6 +68,8 @@ def iniciar(modo, emails):
             from app.worker import preparar, trabalhar
             preparar()
             if modo == "worker":
+                from app.coletor import publicar
+                Thread(target=publicar, args=(parar,), daemon=True).start()
                 print("Aguardando tarefas. Nenhuma porta pública no PC.", flush=True)
                 worker = Thread(target=trabalhar, args=(os.environ["WORKER_URL"],
                                 os.environ["WORKER_TOKEN"], parar), daemon=True)
