@@ -15,6 +15,8 @@ with httpx.Client(base_url="http://127.0.0.1:9090/api/v1", trust_env=False) as p
         return prom.get("/query", params={"query": expr}).raise_for_status().json()["data"]["result"]
     total = 0
     for painel in painel["panels"]:
+        if painel["datasource"]["type"] != "prometheus":
+            continue
         for alvo in painel["targets"]:
             consulta(alvo["expr"])
             total += 1

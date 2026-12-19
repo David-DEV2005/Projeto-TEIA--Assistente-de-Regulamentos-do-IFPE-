@@ -840,6 +840,23 @@
           "instant": false
         }
       ]
+    },
+    {
+      "id": 17,
+      "title": "Alertas pendentes e ativos",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 43, "w": 8, "h": 9},
+      "datasource": {"type": "prometheus", "uid": "teia-prom"},
+      "targets": [{"refId": "A", "expr": "sum by (alertname,alertstate) (ALERTS) or vector(0)", "legendFormat": "{{alertname}} {{alertstate}}"}]
+    },
+    {
+      "id": 18,
+      "title": "Eventos do chat · expanda a linha para abrir o rastro",
+      "type": "logs",
+      "gridPos": {"x": 8, "y": 43, "w": 16, "h": 9},
+      "datasource": {"type": "loki", "uid": "teia-loki"},
+      "options": {"showTime": true, "wrapLogMessage": true, "enableLogDetails": true},
+      "targets": [{"refId": "A", "expr": "{service_name=~\"teia-api|teia-worker\"}", "queryType": "range"}]
     }
   ]
 }

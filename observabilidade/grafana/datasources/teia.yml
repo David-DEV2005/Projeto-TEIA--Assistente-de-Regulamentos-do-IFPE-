@@ -8,3 +8,19 @@ datasources:
     isDefault: true
     jsonData:
       timeInterval: 10s
+  - name: Tempo TEIA
+    type: tempo
+    uid: teia-tempo
+    access: proxy
+    url: http://tempo:3200
+  - name: Loki TEIA
+    type: loki
+    uid: teia-loki
+    access: proxy
+    url: http://loki:3100
+    jsonData:
+      derivedFields:
+        - name: TraceID
+          matcherRegex: 'trace_id=([a-f0-9]{32})'
+          datasourceUid: teia-tempo
+          url: '$${__value.raw}'
