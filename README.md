@@ -2,6 +2,8 @@
 
 [Monitoramento do chat e do worker com Prometheus, Grafana e Zabbix](observabilidade/CHECKLIST.md)
 
+[Arquitetura, rastreamento com Tempo e Loki, alertas, avaliação da IA e teste de carga](observabilidade/ARQUITETURA.md)
+
 Um candidato precisa entender o edital, calcular a renda familiar por pessoa
 e esclarecer dúvidas com a comissão. Na 2ª unidade de TEIA, o candidato pode
 fazer essas tarefas na mesma conversa e revisar um pedido antes de salvá-lo.

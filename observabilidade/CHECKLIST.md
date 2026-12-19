@@ -26,7 +26,7 @@
 ## Operação no PC do worker
 
 1. Instale o Docker Desktop com contêineres Linux e as dependências de `requirements.txt` na venv `.venv/hibrida`. Configure o worker conforme o README. Confira o destino em `prometheus.yml` antes de iniciar. O script usa a senha de `.demo/acesso.txt` na primeira execução. Se ela mudar, atualize `observabilidade/runtime/api-pass` sem quebra de linha.
-2. Execute `iniciar-worker.cmd` e `observabilidade\iniciar.cmd`. Para outra placa, defina `TEIA_INTERFACE` antes de iniciar o worker. O padrão do Zabbix é Ethernet. O Prometheus recebe todas as interfaces.
+2. Execute `observabilidade\iniciar.cmd` e depois `observabilidade\worker-monitorado.cmd` para incluir os rastros. Para outra placa, defina `TEIA_INTERFACE` antes de iniciar o worker. O padrão do Zabbix é Ethernet. O Prometheus recebe todas as interfaces.
 3. Abra [Grafana](http://127.0.0.1:3000/d/teia) como `admin` e [Zabbix](http://127.0.0.1:8081) como `Admin`. As senhas GRAFANA_PASSWORD e ZABBIX_PASSWORD ficam em `observabilidade/.env`. Preserve esse arquivo junto com os volumes e mantenha os segredos privados.
 4. Envie uma pergunta pelo chat. Aguarde até 90 segundos e rode `.venv\hibrida\Scripts\python.exe observabilidade\verificar.py` na raiz. Em [Prometheus](http://127.0.0.1:9090/targets), confira os dois alvos. No Zabbix, filtre Monitoring → Latest data por `teia-worker`. Confira a última coleta do PC porque o servidor interno pode continuar servindo a última amostra após a parada do worker.
 5. Execute `observabilidade\encerrar.cmd` e `encerrar-worker.cmd` ao terminar. As consultas periódicas podem manter o Render ativo e consumir horas do plano. Os volumes preservam o histórico.
