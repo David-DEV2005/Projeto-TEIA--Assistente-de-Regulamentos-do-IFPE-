@@ -2,6 +2,7 @@
 import base64
 import json
 import os
+from time import perf_counter
 from collections import OrderedDict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -9,11 +10,12 @@ from secrets import compare_digest, token_urlsafe
 from threading import Lock
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, Response
+from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
 from pydantic import BaseModel, Field
 
-from app import fila
+from app import fila, metricas
 from src.agente import Sessao, executar, resolver
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -35,10 +37,45 @@ async def proteger(request, call_next):
         if not compare_digest(request.headers.get("Authorization", "").encode(), esperado):
             return JSONResponse({"detail": "Acesso restrito."}, status_code=401,
                                 headers={"WWW-Authenticate": 'Basic realm="Chat IFPE"'})
-    resposta = await call_next(request)
+    rota = request.url.path
+    inicio = perf_counter()
+    status = "500"
+    try:
+        resposta = await call_next(request)
+        status = str(resposta.status_code)
+    finally:
+        if rota in ("/agente", "/worker/reservar", "/worker/concluir"):
+            metricas.pedidos.labels(rota, status).inc()
+            metricas.duracao.labels(rota).observe(perf_counter() - inicio)
+    if rota in ("/agente", "/worker/reservar", "/worker/concluir"):
+        tempos = getattr(request.state, "tempos", {})
+        tempos["api"] = perf_counter() - inicio
+        resposta.headers["Server-Timing"] = ", ".join(
+            f"{nome};dur={segundos*1000:.2f}" for nome, segundos in tempos.items())
+        for sentido, msg in (("entrada", request), ("saida", resposta)):
+            tamanho = msg.headers.get("content-length", "")
+            if tamanho.isdecimal() and len(tamanho) <= 12:
+                metricas.corpos.labels(rota, sentido).inc(int(tamanho))
     resposta.headers["Cache-Control"] = "no-store"
     resposta.headers["X-Frame-Options"] = "DENY"
     return resposta
+
+
+@app.get("/metrics")
+def metricas_api():
+    with fila.condicao:
+        metricas.pendentes.set(len(fila.tarefas))
+        metricas.online.set(int(fila.ativo()))
+    return Response(generate_latest(metricas.api), headers={"Content-Type": CONTENT_TYPE_LATEST})
+
+
+class TempoNavegador(BaseModel):
+    segundos: float = Field(ge=0, le=600)
+
+
+@app.post("/telemetria", status_code=204)
+def medir_navegador(dados: TempoNavegador):
+    metricas.navegador.observe(dados.segundos)
 
 
 def registrar(acao, passos):
@@ -99,7 +136,7 @@ def inicio():
 
 
 @app.post("/agente")
-def atender(p: Pedido):
+def atender(p: Pedido, request: Request):
     with trava:
         chave = p.sessao
         if chave and chave not in sessoes:
@@ -119,7 +156,9 @@ def atender(p: Pedido):
     with bloqueio:
         download = None
         if p.acao == "perguntar":
-            resposta = (fila.processar if REMOTO else executar)(p.pergunta, estado)
+            request.state.tempos = {}
+            resposta = (fila.processar(p.pergunta, estado, request.state.tempos)
+                        if REMOTO else executar(p.pergunta, estado))
         else:
             if not estado.pendente or p.previa != estado.pendente:
                 raise HTTPException(409, "Prévia inválida ou já resolvida.")

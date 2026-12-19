@@ -6,6 +6,7 @@ from threading import Condition
 
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
+from app import metricas
 
 rotas = APIRouter(prefix="/worker")
 condicao = Condition()
@@ -23,14 +24,14 @@ def ativo():
     return bool(ultimo_contato and time.monotonic() - ultimo_contato < 45)
 
 
-def processar(pergunta, estado):
+def processar(pergunta, estado, tempos=None):
     with condicao:
         if not ativo():
             raise HTTPException(503, "O computador de processamento está offline.")
         if len(tarefas) >= 4:
             raise HTTPException(429, "Fila cheia. Aguarde alguns segundos.")
         chave = token_urlsafe()
-        tarefa = {"pergunta": pergunta, "historico": estado.historico}
+        tarefa = {"pergunta": pergunta, "historico": estado.historico, "inicio": time.monotonic()}
         tarefas[chave] = tarefa
         condicao.notify_all()
         try:
@@ -42,6 +43,11 @@ def processar(pergunta, estado):
             estado.historico = resultado.historico
             estado.passos = resultado.passos
             estado.pendente = resultado.pendente
+            if tempos is not None:
+                tempos["fila"] = tarefa["espera"]
+                tempos["ciclo"] = tarefa["ciclo"]
+                if resultado.processamento is not None:
+                    tempos["worker"] = resultado.processamento
             return resultado.resposta
         finally:
             tarefas.pop(chave, None)
@@ -57,7 +63,11 @@ def reservar(authorization: str = Header("")):
         for chave, t in tarefas.items():
             if "reserva" not in t:
                 t["reserva"] = token_urlsafe()
-                return {"id": chave, **t}
+                t["reservado"] = time.monotonic()
+                t["espera"] = t["reservado"] - t.pop("inicio")
+                metricas.espera.observe(t["espera"])
+                return {"id": chave, "reserva": t["reserva"], "pergunta": t["pergunta"],
+                        "historico": t["historico"]}
     return {}
 
 
@@ -69,6 +79,7 @@ class Resultado(BaseModel):
     passos: list[dict] = Field(default_factory=list, max_length=6)
     pendente: str | None = Field(default=None, max_length=1600)
     erro: bool = False
+    processamento: float | None = Field(default=None, ge=0, le=3600)
 
 
 @rotas.post("/concluir")
@@ -80,6 +91,9 @@ def concluir(r: Resultado, authorization: str = Header("")):
         t = tarefas.get(r.id)
         if not t or t.get("reserva") != r.reserva or "resultado" in t:
             raise HTTPException(409, "Reserva expirada.")
+        t["ciclo"] = time.monotonic() - t["reservado"]
+        if r.processamento is not None and t["ciclo"] >= r.processamento:
+            metricas.transporte.observe(t["ciclo"] - r.processamento)
         t["resultado"] = r
         condicao.notify_all()
     return {"ok": True}

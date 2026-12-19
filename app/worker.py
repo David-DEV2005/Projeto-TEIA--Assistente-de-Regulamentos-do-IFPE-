@@ -7,6 +7,17 @@ import httpx
 import ollama
 
 from src.agente import Sessao, executar
+from app import metricas
+
+
+def enviar(api, operacao, **dados):
+    with metricas.tempo_rede.labels(operacao).time():
+        r = api.post("/worker/" + operacao, **dados)
+    metricas.bytes_worker.labels(operacao, "envio").inc(len(r.request.content))
+    metricas.bytes_worker.labels(operacao, "recepcao").inc(len(r.content))
+    r.raise_for_status()
+    metricas.contato.set_to_current_time()
+    return r
 
 
 def preparar():
@@ -25,21 +36,24 @@ def preparar():
 
 
 def ciclo(api):
-    r = api.post("/worker/reservar")
-    r.raise_for_status()
+    r = enviar(api, "reservar")
     tarefa = r.json()
     if not tarefa:
         return
     resultado = {"id": tarefa["id"], "reserva": tarefa["reserva"]}
     try:
         estado = Sessao(historico=tarefa["historico"])
-        resposta = executar(tarefa["pergunta"], estado)
+        inicio = time.perf_counter()
+        with metricas.tempo_worker.time():
+            resposta = executar(tarefa["pergunta"], estado)
+        resultado["processamento"] = time.perf_counter() - inicio
         resultado.update(resposta=resposta, historico=estado.historico,
                          passos=estado.passos, pendente=estado.pendente)
     except Exception as erro:
+        metricas.erros.labels("execucao").inc()
         print("Erro de processamento:", type(erro).__name__, flush=True)
         resultado["erro"] = True
-    api.post("/worker/concluir", json=resultado).raise_for_status()
+    enviar(api, "concluir", json=resultado)
 
 
 def trabalhar(url, token, parar):
@@ -55,5 +69,6 @@ def trabalhar(url, token, parar):
             try:
                 ciclo(api)
             except httpx.HTTPError as erro:
+                metricas.erros.labels("http").inc()
                 print("Fila indisponível:", type(erro).__name__, flush=True)
                 parar.wait(5)

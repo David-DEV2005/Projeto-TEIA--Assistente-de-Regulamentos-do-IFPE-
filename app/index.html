@@ -163,9 +163,14 @@ async function enviar(acao) {
   el('espera').hidden = acao !== 'perguntar'
   fim()
   try {
+    const inicio = performance.now()
     const r = await fetch('/agente', {method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({acao, sessao, pergunta, previa})})
     const dados = await r.json()
+    if (acao === 'perguntar' && r.ok) {
+      fetch('/telemetria', {method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({segundos:(performance.now()-inicio)/1000}),keepalive:true}).catch(()=>{})
+    }
     if (!r.ok) throw Error(typeof dados.detail === 'string' ? dados.detail : 'Confira a mensagem.')
     sessao = dados.sessao || ''
     el('espera').hidden = true
