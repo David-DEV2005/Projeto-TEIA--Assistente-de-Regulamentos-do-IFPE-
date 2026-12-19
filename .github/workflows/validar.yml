@@ -1,0 +1,29 @@
+name: Validar TEIA
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements-agente.txt
+      - run: python -m pip install -r requirements-agente.txt
+      - run: python -m pytest -q -rs
+      - name: Simular alertas
+        run: |
+          docker run --rm --entrypoint promtool -v "$PWD/observabilidade:/regras:ro" -w /regras \
+            prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c test rules teste-alertas.yml
+      - name: Preparar pacote da API
+        if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+        run: git archive --format=zip --output=api.zip HEAD app src requirements-agente.txt render.yaml
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+        with:
+          name: api-teia
+          path: api.zip
+          retention-days: 7
