@@ -1,0 +1,34 @@
+groups:
+  - name: teia
+    interval: 30s
+    rules:
+      - alert: ApiIndisponivel
+        expr: up{job="api"} == 0 or absent(up{job="api"})
+        for: 1m
+        annotations:
+          summary: "API sem coleta"
+      - alert: WorkerOffline
+        expr: time() - teia_worker_contato_seconds > 45 or absent(teia_worker_contato_seconds) or up{job="worker"} == 0
+        for: 1m
+        annotations:
+          summary: "Sem contato recente do worker"
+      - alert: GpuQuente
+        expr: teia_pc_gpu_temp_celsius >= 85
+        for: 1m
+        annotations:
+          summary: "GPU a 85 °C ou mais"
+      - alert: MemoriaAlta
+        expr: teia_pc_ram_percent >= 90
+        for: 1m
+        annotations:
+          summary: "RAM a 90% ou mais"
+      - alert: ChatLento
+        expr: sum(rate(teia_http_seconds_sum{rota="/agente"}[5m])) / sum(rate(teia_http_seconds_count{rota="/agente"}[5m])) > 30
+        for: 1m
+        annotations:
+          summary: "Tempo médio do chat acima de 30 s"
+      - alert: FalhasHttp
+        expr: increase(teia_worker_erros_total{etapa="http"}[5m]) >= 3
+        for: 1m
+        annotations:
+          summary: "Três ou mais falhas HTTP em cinco minutos"

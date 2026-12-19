@@ -1,0 +1,22 @@
+rule_files: [alertas.yml]
+evaluation_interval: 30s
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'up{job="api"}'
+        values: '1 0 0 0 1'
+      - series: teia_pc_gpu_temp_celsius
+        values: '40 86 87 86 41'
+    alert_rule_test:
+      - eval_time: 1m30s
+        alertname: ApiIndisponivel
+        exp_alerts:
+          - exp_labels: {job: api}
+            exp_annotations: {summary: API sem coleta}
+      - eval_time: 1m30s
+        alertname: GpuQuente
+        exp_alerts:
+          - exp_annotations: {summary: GPU a 85 °C ou mais}
+      - eval_time: 2m
+        alertname: GpuQuente
+        exp_alerts: []
