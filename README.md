@@ -1,5 +1,7 @@
 # Agente de Ingresso IFPE 2027.1
 
+[Monitoramento do chat e do worker com Prometheus, Grafana e Zabbix](observabilidade/CHECKLIST.md)
+
 Um candidato precisa entender o edital, calcular a renda familiar por pessoa
 e esclarecer dúvidas com a comissão. Na 2ª unidade de TEIA, o candidato pode
 fazer essas tarefas na mesma conversa e revisar um pedido antes de salvá-lo.
