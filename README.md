@@ -40,6 +40,36 @@ Esse modo dispensa ChromaDB e o modelo de embeddings.
 
 ## Arquitetura e decisões
 
+### Do navegador ao computador da equipe
+
+Na demonstração remota, o navegador e o worker iniciam conexões HTTPS com o
+Render. O worker usa a biblioteca HTTPX para buscar tarefas e devolver as
+respostas. O Ollama permanece acessível apenas no PC da equipe.
+
+```mermaid
+flowchart TD
+    U["Notebook ou celular do candidato"] --> N["Chat em HTML, CSS e JavaScript"]
+    N -->|"Fetch API · POST /agente"| A
+    subgraph nuvem["Render"]
+        A["FastAPI e Uvicorn"] <--> S["Sessões em RAM"]
+        A <--> F["Fila em memória"]
+    end
+    subgraph localpc["PC da equipe"]
+        W["Worker Python"] --> G["Agente"]
+        G <--> O["Ollama · Neo 9B"]
+        G <--> B["Busca híbrida · BM25 e ChromaDB"]
+    end
+    W -->|"HTTPX · reservar e concluir"| F
+    F -.->|"Tarefa na resposta da reserva"| W
+    A -->|"Resposta em JSON"| N
+```
+
+### Como o agente escolhe uma ferramenta
+
+O modelo propõe uma ação em JSON. O Python valida os argumentos antes de
+executá-la. Uma consulta ou um cálculo pode levar a outra decisão. O limite
+é de seis passos por solicitação, incluindo tentativas inválidas.
+
 ```mermaid
 flowchart TD
     U[Candidato] --> W[Interface web FastAPI]
@@ -52,7 +82,7 @@ flowchart TD
     C --> L
     V --> P[gerar_requerimento · prévia]
     P --> H{Confirmação humana}
-    H -->|Sim| F[Arquivo TXT local]
+    H -->|Sim| F[API salva o TXT e libera o download]
     H -->|Não| D[Descartar]
     V -->|Finalizar| W
 ```
@@ -68,6 +98,18 @@ ferramenta ou a resposta final. O limite de seis decisões inclui tentativas
 inválidas. A API registra argumentos, resultados e número de passos no
 arquivo local `data/logs/trajetorias.jsonl`. A interface mostra as fontes
 e oferece o download do TXT após a confirmação. O modelo não pode confirmar.
+
+### Memória da conversa
+
+```mermaid
+flowchart TD
+    A["Renda de R$ 3.000 para quatro pessoas"] --> B["Cálculo por pessoa de R$ 750"]
+    B --> C["A sessão guarda a pergunta e a resposta"]
+    C --> D["Nova pergunta na mesma aba · E se fossem cinco?"]
+    D --> E["O agente recupera o total e atualiza o número de pessoas"]
+    E --> F["Novo cálculo por pessoa de R$ 600"]
+    F --> G["A sessão mantém os quatro pares mais recentes"]
+```
 
 A janela mantém quatro pares de pergunta e resposta por sessão para retomar
 valores recentes sem reenviar toda a conversa ao modelo. Os detalhes dos
@@ -115,6 +157,32 @@ com Ollama e ChromaDB e devolve o resultado. O servidor da API mantém as
 sessões, registra a trajetória e salva o TXT após a confirmação do candidato.
 O PC que processa não precisa aceitar conexões externas.
 
+### Como o worker recebe uma tarefa
+
+Na reserva, a API aguarda até dez segundos por uma tarefa (*long polling*).
+Se a fila continuar vazia, o worker faz outra reserva. O navegador usa
+autenticação HTTP Basic e o worker usa um token Bearer próprio.
+
+```mermaid
+sequenceDiagram
+    participant N as Navegador
+    participant A as FastAPI no Render
+    participant W as Worker no PC
+    participant M as Agente e Ollama
+    W->>A: POST /worker/reservar
+    N->>A: POST /agente com a pergunta
+    A->>A: Recupera a sessão e enfileira o pedido
+    A-->>W: Responde à reserva com tarefa e histórico
+    W->>M: Executa a solicitação
+    M-->>W: Resposta, histórico e passos
+    W->>A: POST /worker/concluir
+    A-->>W: Confirma o recebimento
+    A->>A: Atualiza a sessão e registra a trajetória
+    A-->>N: Responde ao pedido original em JSON
+```
+
+### Configuração da demonstração remota
+
 1. Em uma hospedagem com HTTPS, instale `requirements-agente.txt`.
    Use uma única instância com um processo e configure os segredos no painel.
    Defina `MODO_FILA=1`, `WORKER_TOKEN` e `DEMO_PASSWORD`. Gere cada segredo
@@ -154,6 +222,26 @@ O endereço temporário depende do DNS da Cloudflare e muda a cada execução.
 Teste em uma segunda rede antes de sair de casa. Leve o vídeo offline e
 atualize as abas antigas do chat após reiniciar o servidor.
 
+### Como investigar uma resposta lenta
+
+O arquivo de trajetória mostra as decisões do agente. Para investigar o
+tempo gasto em cada etapa, abra o evento no Grafana e siga o campo
+`TraceID` até o rastro correspondente no Tempo.
+
+```mermaid
+flowchart TD
+    A["API no Render"] --> J["Trajetória em JSONL"]
+    A -->|Métricas| P["Prometheus"]
+    C["Coletor do PC"] -->|Hardware e worker| P
+    C -->|Contadores da interface| Z["Zabbix"]
+    A -->|Lotes retirados pelo worker| W["Worker monitorado"]
+    W -->|Eventos por etapa| L["Loki"]
+    W -->|Rastros OpenTelemetry| T["Tempo"]
+    P --> G["Grafana"]
+    L --> G
+    T --> G
+```
+
 ## Base de consulta da primeira unidade
 
 Assistente de perguntas e respostas sobre o Edital de Ingresso do IFPE (curso técnico,
@@ -166,6 +254,32 @@ cada resposta (tópico e página) e se recusa a responder quando a informação 
 documento — em vez de inventar uma resposta.
 
 ## Como funciona
+
+### Preparação do edital e busca híbrida
+
+O índice é preparado antes da conversa. Na segunda unidade, o agente aciona
+este fluxo de consulta quando escolhe `buscar_regulamento`.
+
+```mermaid
+flowchart TD
+    subgraph base["Preparação do edital"]
+        PDF["PDF"] --> T["Extração de texto e tabelas"]
+        T --> C["Trechos com título e página"]
+        C --> L["Índice lexical BM25"]
+        C --> E["Embeddings com BGE-M3"]
+        E --> V["ChromaDB"]
+    end
+    Q["Pergunta da ferramenta de busca"] --> B["Busca por palavras"]
+    Q --> S["Busca por significado com BGE-M3"]
+    L --> B
+    V --> S
+    B --> R["RRF combina os dois rankings"]
+    S --> R
+    R --> K["Até cinco trechos no contexto"]
+    K --> M["Ollama gera a resposta"]
+    M --> A["Validação da saída e das referências"]
+    A --> F["Retorno ao agente com fontes ou indicação de informação ausente"]
+```
 
 O pipeline tem três etapas, mapeadas nos diretórios de `src/`:
 
