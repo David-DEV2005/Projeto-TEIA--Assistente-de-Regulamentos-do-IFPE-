@@ -72,7 +72,7 @@ def md_erro_ollama():
 def md_erro_modelo():
     return (
         "**Modelo não encontrado no Ollama.**\n\nExecute "
-        f"`ollama pull {os.getenv('LLM_MODEL', 'llama3.2')} {os.getenv('EMBEDDING_MODEL', 'bge-m3')}` e tente de novo."
+        f"`ollama pull {os.getenv('LLM_MODEL', 'qwen3.5:9b')} {os.getenv('EMBEDDING_MODEL', 'bge-m3')}` e tente de novo."
     )
 
 

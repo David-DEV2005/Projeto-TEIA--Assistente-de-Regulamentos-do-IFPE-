@@ -113,7 +113,7 @@ def saude():
     import ollama
     try:
         modelos = {m.model.removesuffix(":latest") for m in ollama.Client(timeout=4).list().models}
-        if os.getenv("LLM_MODEL", "llama3.2").removesuffix(":latest") not in modelos:
+        if os.getenv("LLM_MODEL", "qwen3.5:9b").removesuffix(":latest") not in modelos:
             raise RuntimeError
         modo = os.getenv("RETRIEVAL", "hibrida")
         estrategia = os.getenv("CHUNKING", "titulo")

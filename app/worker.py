@@ -23,7 +23,7 @@ def enviar(api, operacao, **dados):
 
 def preparar():
     from src.indice.busca_hibrida import buscar_com_modo
-    modelo = os.getenv("LLM_MODEL", "llama3.2")
+    modelo = os.getenv("LLM_MODEL", "qwen3.5:9b")
     modo = os.getenv("RETRIEVAL", "hibrida")
     cliente = ollama.Client(timeout=120)
     cliente.show(modelo)
@@ -32,7 +32,8 @@ def preparar():
     if not buscar_com_modo("taxa de inscrição", k=1, modo=modo,
                             estrategia=os.getenv("CHUNKING", "titulo")):
         raise RuntimeError("Índice do edital vazio.")
-    cliente.chat(model=modelo, messages=[], keep_alive="30m")
+    cliente.chat(model=modelo, messages=[], keep_alive="30m",
+                 options={"num_ctx": int(os.getenv("NUM_CTX", "8192"))})
     print("Modelo e índice prontos.", flush=True)
 
 

@@ -79,8 +79,10 @@ class Sessao:
 
 @etapa("ollama.decisao")
 def decidir(mensagens):
+    modelo = os.getenv("LLM_MODEL", "qwen3.5:9b")
     r = ollama.Client(timeout=120).chat(
-        model=os.getenv("LLM_MODEL", "llama3.2"), messages=mensagens, format=ESQUEMA,
+        model=modelo, messages=mensagens, format=ESQUEMA,
+        think=False if modelo == "qwen3.5:9b" else None,
         options={"temperature": 0, "num_ctx": int(os.getenv("NUM_CTX", "8192"))})
     return json.loads(r.message.content)
 
