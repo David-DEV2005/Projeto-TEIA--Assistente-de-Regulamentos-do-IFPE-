@@ -91,8 +91,11 @@ def anexo_a(pdf, paginas):
                 m = re.fullmatch(r"(.*?[A-ZÇÃÕÁÉÍÓÚ])(\d{1,2})", campus)
                 if m:
                     campus, nota_n = m.group(1), m.group(2)
-                curso, turno, total = r[1], r[2], int(r[14])
+                curso = re.sub(r"(?<=\w)-\s+(?=\w)", "", r[1])
+                turno, total = re.sub(r"/\s+", "/", r[2]), int(r[14])
                 valores = [int(x) for x in r[3:14]]
+                if not all((campus, curso, turno, titulo_atual, codigos)) or len(set(codigos)) != 11:
+                    raise ValueError(f"Anexo A incompleto na página {n}")
                 if sum(valores) != total:
                     avisos.append(f"p{n} {campus} / {curso}: soma {sum(valores)} != total {total}")
                 dist = "; ".join(f"{c} {v}" for c, v in zip(codigos, valores))
@@ -108,6 +111,7 @@ def anexo_a(pdf, paginas):
                     "tipo": "tabela", "anexo": "A", "pagina": n,
                     "tabela": titulo_atual, "campus": titulo(campus),
                     "curso": titulo(curso), "turno": turno.lower(),
+                    "local": rotulo, "grupos": dict(zip(codigos, valores)),
                     "total_vagas": total, "texto": frase,
                 })
     return itens, avisos
@@ -187,7 +191,10 @@ def anexo_b(pdf, paginas):
 
 
 def main():
-    pdf_path = next(RAW.glob("*.pdf"))
+    arquivos = list(RAW.glob("*.pdf"))
+    if len(arquivos) != 1:
+        raise ValueError("Mantenha apenas o edital vigente em data/raw.")
+    pdf_path = arquivos[0]
     with pdfplumber.open(pdf_path) as pdf:
         anexos = localizar_anexos(pdf)
         print("Anexos localizados:", {k: v for k, v in anexos.items() if k in "ABC"})
@@ -202,10 +209,15 @@ def main():
     for a in avisos:
         print("  !", a)
 
+    if avisos or not itens_a or set(range(a_ini, a_fim + 1)) != {r["pagina"] for r in itens_a}:
+        raise ValueError("Anexo A inconsistente ou com páginas sem ofertas. Revise o PDF.")
     OUT.mkdir(parents=True, exist_ok=True)
-    with open(OUT / "tabelas.json", "w", encoding="utf-8") as f:
+    destino = OUT / "tabelas.json"
+    temporario = destino.with_suffix(".tmp")
+    with temporario.open("w", encoding="utf-8") as f:
         json.dump({"arquivo": pdf_path.name, "itens": itens,
                    "paginas_cobertas": [a_ini, b_fim]}, f, ensure_ascii=False, indent=1)
+    temporario.replace(destino)
     return itens
 
 
