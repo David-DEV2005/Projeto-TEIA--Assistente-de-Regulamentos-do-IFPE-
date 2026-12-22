@@ -368,6 +368,33 @@ Todos os comandos devem ser executados **a partir da raiz do projeto** (os camin
 `data/` e `chroma_db/` são relativos ao diretório de trabalho). Rodar o `indexar.py`
 de novo recria a coleção do zero.
 
+### Consultas de cursos e vagas
+
+Para atualizar um worker de uma versão anterior, rode `python src/ingestion/tabelas.py`
+na raiz com apenas o PDF vigente em `data/raw/` e reinicie o worker. O arquivo
+`data/processed/tabelas.json` é gerado localmente e não acompanha o Git.
+Se o edital mudar, execute toda a sequência de ingestão e indexação acima.
+
+O agente consulta as linhas do Anexo A diretamente para perguntas de oferta.
+Os nomes, as siglas derivadas, os locais, os turnos e os grupos de vagas vêm da
+tabela. A consulta percorre todas as ofertas que atendem aos filtros e cita as
+páginas correspondentes. Cursos com nomes compartilhados, como Administração,
+aparecem separados por formação e modalidade. As perguntas sobre regras seguem
+para a busca documental.
+
+Exemplos de consultas
+
+- Onde tem Engenharia Civil?
+- Quais cursos de graduação existem em Paulista?
+- Quantas vagas LB_PPI de ADS em Paulista?
+- Quais cursos existem no polo Recife?
+
+Para conferir a extração de 2027.1, execute
+`python -m pytest tests/test_anexo_a.py tests/test_ofertas.py -q -rs`.
+O confronto independente das páginas 54 a 59 requer PyMuPDF e o edital local.
+Quando houver nova edição, valide as páginas, os códigos e os totais de referência
+antes de atualizar os testes.
+
 ### Testar a integração no PowerShell
 
 Com as duas coleções prontas, o Ollama ativo e `RETRIEVAL=hibrida` no
