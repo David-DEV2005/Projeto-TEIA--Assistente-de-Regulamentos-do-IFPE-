@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.rastros import etapa
-from src.rag.ofertas import consultar_ofertas
+from src.rag.agenda import consultar_tabelas
 
 load_dotenv()
 LIMITE = 6
@@ -94,9 +94,9 @@ def consultar(entrada):
         valor = (Decimal(str(entrada.total)) / entrada.pessoas).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP)
         return f"Renda mensal por pessoa: R$ {valor:.2f}".replace(".", ",")
-    oferta = consultar_ofertas(entrada.pergunta)
-    if oferta:
-        return oferta
+    consulta = consultar_tabelas(entrada.pergunta)
+    if consulta:
+        return consulta
     from src.rag.gerar import responder
     dados = responder(entrada.pergunta, versao="v3")
     if not dados["encontrou"] or not dados["fontes"]:
@@ -117,13 +117,13 @@ def executar(pergunta, sessao):
     consultas = []
     calculo = None
     resposta = "Limite de passos atingido. Reformule o pedido."
-    oferta = consultar_ofertas(pergunta) if len(pergunta) <= 500 else None
+    consulta = consultar_tabelas(pergunta, sessao.historico) if len(pergunta) <= 500 else None
     for numero in range(1, LIMITE + 1):
         passo = {"passo": numero}
         sessao.passos.append(passo)
         try:
             dados = ({"acao": "buscar_regulamento", "argumentos": {"pergunta": pergunta}}
-                     if oferta else decidir(mensagens))
+                     if consulta else decidir(mensagens))
             passo["decisao"] = dados
             if not isinstance(dados, dict) or set(dados) != {"acao", "argumentos"}:
                 raise ValueError
@@ -149,7 +149,7 @@ def executar(pergunta, sessao):
                 passo["resultado"] = resposta
                 break
             try:
-                resultado = oferta or consultar(entrada)
+                resultado = consulta or consultar(entrada)
             except Exception as erro:
                 resposta = f"Falha na consulta ({type(erro).__name__}). Verifique índice e modelos."
                 passo["resultado"] = resposta
@@ -157,7 +157,7 @@ def executar(pergunta, sessao):
             evidencias.append(resultado)
             if isinstance(entrada, Busca):
                 consultas.append(resultado.partition("\nFontes: ")[0])
-                if oferta:
+                if consulta:
                     passo["resultado"] = resultado
                     resposta = consultas[-1]
                     break
