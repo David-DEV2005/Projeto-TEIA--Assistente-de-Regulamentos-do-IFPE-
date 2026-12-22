@@ -380,7 +380,7 @@ Os nomes, as siglas derivadas, os locais, os turnos e os grupos de vagas vêm da
 tabela. A consulta percorre todas as ofertas que atendem aos filtros e cita as
 páginas correspondentes. Cursos com nomes compartilhados, como Administração,
 aparecem separados por formação e modalidade. As perguntas sobre regras seguem
-para a busca documental.
+para a busca documental quando não há uma consulta estruturada aplicável.
 
 Exemplos de consultas
 
@@ -394,6 +394,28 @@ Para conferir a extração de 2027.1, execute
 O confronto independente das páginas 54 a 59 requer PyMuPDF e o edital local.
 Quando houver nova edição, valide as páginas, os códigos e os totais de referência
 antes de atualizar os testes.
+
+### Calendário, inscrição e isenção
+
+O comando `python src/ingestion/tabelas.py` também extrai os requisitos do item 3,
+os documentos do item 4.1 e os anexos B e C. Execute-o novamente ao atualizar um
+worker antigo e reinicie o processo. Os dados processados ficam no computador do
+worker. A API em modo fila recebe a resposta e as referências.
+
+- O calendário mantém a atividade e sua modalidade de seleção. O resultado das
+  provas e a relação de aprovados são eventos diferentes.
+- O início das aulas é uma previsão. Informe o campus para consultar a data.
+  Recife tem previsões distintas conforme a modalidade.
+- A consulta de isenção permite perguntar pelos documentos e depois informar
+  apenas o grupo, como “50+” ou “CadÚnico”. O chat exibe os critérios e a
+  documentação da mesma linha do Anexo C.
+- A consulta de inscrição apresenta as regras de escolaridade e idade.
+  A aprovação e o deferimento da isenção dependem da avaliação do IFPE.
+
+Execute `python -m pytest tests/test_agenda.py -q -rs` para testar o diálogo,
+os prazos e os grupos. A conferência independente usa PyMuPDF e as páginas
+60 a 63 do edital retificado 2027.1. Para uma nova edição, confira os títulos,
+as páginas e a estrutura antes de substituir os dados.
 
 ### Testar a integração no PowerShell
 
