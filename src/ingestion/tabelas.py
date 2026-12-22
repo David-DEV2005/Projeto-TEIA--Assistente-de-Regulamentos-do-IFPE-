@@ -1,5 +1,5 @@
 """Etapa 1.2: tabelas dos anexos do edital -> uma frase por linha.
-Cobre o Anexo A (cursos e vagas) e o Anexo B (cronogramas e inicio das aulas).
+Cobre os anexos A (ofertas), B (cronogramas) e C (isenção).
 O resto do documento continua sendo tratado como texto corrido.
 """
 import json
@@ -159,6 +159,7 @@ def anexo_b(pdf, paginas):
                             itens.append({
                                 "tipo": "tabela", "anexo": "B", "pagina": n,
                                 "tabela": "Previsão de início das aulas", "campus": campo,
+                                "data": data,
                                 "texto": f"Anexo B, previsão de início das aulas: campus {campo}: {data}.",
                             })
                     if r[0].startswith("IMPORTANTE"):
@@ -186,8 +187,48 @@ def anexo_b(pdf, paginas):
                     "tipo": "tabela", "anexo": "B", "pagina": n,
                     "tabela": f"Calendário - cursos com {modalidade}",
                     "etapa": titulo(etapa), "atividade": r[1], "texto": frase,
+                    "modalidade": modalidade, "data": data, "local": local,
                 })
     return itens
+
+
+def anexo_c(pdf, paginas):
+    grupos = []
+    for n in paginas:
+        for tabela in pdf.pages[n - 1].extract_tables():
+            if not tabela or [cel(c) for c in tabela[0]] != ["GRUPO", "PÚBLICO", "DOCUMENTAÇÃO"]:
+                continue
+            for linha in tabela[1:]:
+                grupo, publico, documentos = map(cel, linha)
+                if not all((grupo, publico, documentos)):
+                    raise ValueError(f"Grupo de isenção incompleto na página {n}")
+                grupos.append(dict(pagina=n, grupo=grupo, publico=publico, documentos=documentos))
+    if not grupos or len({r["grupo"] for r in grupos}) != len(grupos):
+        raise ValueError("Anexo C ausente ou com grupos duplicados")
+    return grupos
+
+
+def inscricao(pdf, limite):
+    criterios = []
+    documentos = None
+    for n in range(1, limite):
+        pagina = pdf.pages[n - 1]
+        texto = pagina.extract_text() or ""
+        if "Tipo de curso" in texto:
+            for tabela in pagina.extract_tables():
+                if tabela[0] != ["Tipo de curso", "Para quem é o curso", "Quem pode se inscrever"]:
+                    continue
+                for curso, _, regra in tabela[1:]:
+                    criterios.append(dict(curso=cel(curso), pagina=n,
+                                          regra=re.sub(r"matrícula\d+\.", "matrícula.", cel(regra))))
+        secao = re.search(r"(?ms)^4\.1 QUAIS OS DOCUMENTOS[^\n]*\n(.+?)^4\.2 ", texto)
+        if secao:
+            documentos = dict(pagina=n, texto=re.sub(r"entre outros\d+\.", "entre outros.", cel(secao[1])))
+        if documentos and criterios:
+            break
+    if not documentos or len(criterios) != 3:
+        raise ValueError("Verifique as seções 3 e 4.1 do edital.")
+    return dict(criterios=criterios, documentos=documentos)
 
 
 def main():
@@ -202,6 +243,14 @@ def main():
         b_ini, b_fim = anexos["B"]
         itens_a, avisos = anexo_a(pdf, range(a_ini, a_fim + 1))
         itens_b = anexo_b(pdf, range(b_ini, b_fim + 1))
+        c_ini, c_fim = anexos["C"]
+        isencoes = anexo_c(pdf, range(c_ini, c_fim + 1))
+        requisitos = inscricao(pdf, a_ini)
+        eventos = [r for r in itens_b if "atividade" in r]
+        if (len({r["modalidade"] for r in eventos}) != 2
+                or not all(r["modalidade"] and DATA_RE.search(r["data"]) for r in eventos)
+                or not any("campus" in r for r in itens_b)):
+            raise ValueError("Calendário incompleto. Confira o Anexo B.")
 
     itens = itens_a + itens_b
     print(f"Anexo A: {len(itens_a)} linhas de curso | Anexo B: {len(itens_b)} linhas")
@@ -215,7 +264,8 @@ def main():
     destino = OUT / "tabelas.json"
     temporario = destino.with_suffix(".tmp")
     with temporario.open("w", encoding="utf-8") as f:
-        json.dump({"arquivo": pdf_path.name, "itens": itens,
+        json.dump({"arquivo": pdf_path.name, "itens": itens, "isencoes": isencoes,
+                   "inscricao": requisitos,
                    "paginas_cobertas": [a_ini, b_fim]}, f, ensure_ascii=False, indent=1)
     temporario.replace(destino)
     return itens
