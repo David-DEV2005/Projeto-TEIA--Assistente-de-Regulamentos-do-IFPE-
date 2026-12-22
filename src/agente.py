@@ -12,6 +12,7 @@ from dotenv import load_dotenv
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.rastros import etapa
+from src.rag.ofertas import curso_consultado, listar_ofertas
 
 load_dotenv()
 LIMITE = 6
@@ -93,6 +94,9 @@ def consultar(entrada):
         valor = (Decimal(str(entrada.total)) / entrada.pessoas).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP)
         return f"Renda mensal por pessoa: R$ {valor:.2f}".replace(".", ",")
+    curso = curso_consultado(entrada.pergunta)
+    if curso:
+        return listar_ofertas(curso)
     from src.rag.gerar import responder
     dados = responder(entrada.pergunta, versao="v3")
     if not dados["encontrou"] or not dados["fontes"]:
@@ -113,11 +117,13 @@ def executar(pergunta, sessao):
     consultas = []
     calculo = None
     resposta = "Limite de passos atingido. Reformule o pedido."
+    oferta = len(pergunta) <= 500 and curso_consultado(pergunta)
     for numero in range(1, LIMITE + 1):
         passo = {"passo": numero}
         sessao.passos.append(passo)
         try:
-            dados = decidir(mensagens)
+            dados = ({"acao": "buscar_regulamento", "argumentos": {"pergunta": pergunta}}
+                     if oferta else decidir(mensagens))
             passo["decisao"] = dados
             if not isinstance(dados, dict) or set(dados) != {"acao", "argumentos"}:
                 raise ValueError
@@ -151,6 +157,10 @@ def executar(pergunta, sessao):
             evidencias.append(resultado)
             if isinstance(entrada, Busca):
                 consultas.append(resultado.partition("\nFontes: ")[0])
+                if oferta:
+                    passo["resultado"] = resultado
+                    resposta = consultas[-1]
+                    break
             if isinstance(entrada, Renda):
                 total = f"{entrada.total:,.2f}".translate(str.maketrans(".,", ",."))
                 unidade = "pessoa" if entrada.pessoas == 1 else "pessoas"
