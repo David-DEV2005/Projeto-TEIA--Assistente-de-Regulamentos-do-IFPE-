@@ -103,6 +103,31 @@ def test_fontes_sem_trajetoria(monkeypatch, tmp_path):
     assert "passos" not in r.json() and "Consultas realizadas" not in r.json()["resposta"]
 
 
+@pytest.mark.parametrize("escolha", ["confirmar", "cancelar"])
+def test_log_indisponivel_nao_invalida_operacao(monkeypatch, tmp_path, escolha):
+    monkeypatch.setattr(agente, "decidir", lambda _: pedido)
+    monkeypatch.setattr(agente, "PASTA", tmp_path)
+    monkeypatch.setattr(web, "LOG", tmp_path)  # diretório não aceita append
+    dados = cliente.post("/agente", json={"acao": "perguntar", "pergunta": "Pedido"}).json()
+    corpo = dict(acao=escolha, sessao=dados["sessao"], previa=dados["previa"])
+    retorno = cliente.post("/agente", json=corpo)
+    assert retorno.status_code == 200
+    assert retorno.json()["download"] == (dados["previa"] if escolha == "confirmar" else None)
+    assert cliente.post("/agente", json=corpo).status_code == 409
+    assert len(list(tmp_path.glob("*.txt"))) == int(escolha == "confirmar")
+
+
+def test_gravacao_interrompida_permite_repetir(monkeypatch, tmp_path):
+    monkeypatch.setattr(agente, "PASTA", tmp_path)
+    estado = agente.Sessao(pendente="Pedido", passos=[{}], historico=[{"content": ""}])
+    with monkeypatch.context() as m:
+        m.setattr(agente.os, "fsync", Mock(side_effect=OSError))
+        assert agente.resolver(estado, True)[1] is None
+    assert estado.pendente == "Pedido" and not list(tmp_path.iterdir())
+    assert agente.resolver(estado, True)[1]
+    assert next(tmp_path.glob("*.txt")).read_text(encoding="utf-8") == "Pedido"
+
+
 def test_rag_bm25_com_um_trecho(tmp_path, monkeypatch):
     from src.indice import busca_hibrida
     from src.rag import gerar

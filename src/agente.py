@@ -1,5 +1,6 @@
 """Agente local do edital. Somente a interface pode autorizar uma gravação."""
 import json
+import logging
 import os
 from dataclasses import dataclass, field
 from decimal import Decimal, ROUND_HALF_UP
@@ -172,11 +173,19 @@ def resolver(sessao, confirmar):
     caminho = None
     if confirmar is True:
         caminho = PASTA / f"pedido-{uuid4().hex}.txt"
+        temporario = caminho.with_suffix(".tmp")
         try:
             PASTA.mkdir(parents=True, exist_ok=True)
-            with caminho.open("x", encoding="utf-8", newline="\n") as arquivo:
+            with temporario.open("x", encoding="utf-8", newline="\n") as arquivo:
                 arquivo.write(sessao.pendente)
+                arquivo.flush()
+                os.fsync(arquivo.fileno())
+            temporario.replace(caminho)
         except OSError:
+            try:
+                temporario.unlink(missing_ok=True)
+            except OSError:
+                logging.getLogger(__name__).warning("Não foi possível remover o rascunho temporário.")
             aviso = "Falha na gravação. Tente novamente ou cancele."
             sessao.passos[-1]["resultado"] = aviso
             return aviso, None

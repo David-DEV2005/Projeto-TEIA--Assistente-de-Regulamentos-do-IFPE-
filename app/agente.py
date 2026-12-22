@@ -1,6 +1,7 @@
 """Interface local. Cada aba recebe um identificador aleatório de sessão."""
 import base64
 import json
+import logging
 import os
 from time import perf_counter
 from collections import OrderedDict
@@ -177,7 +178,10 @@ def atender(p: Pedido, request: Request):
             if salvo:
                 download = p.previa
                 resposta = "Requerimento salvo. Você já pode baixar o arquivo. Nada foi enviado à comissão."
-        registrar(p.acao, estado.passos)
+        try:
+            registrar(p.acao, estado.passos)
+        except OSError:
+            logging.getLogger(__name__).warning("Falha ao registrar trajetória de %s.", p.acao)
         fontes = []
         if p.acao == "perguntar":
             for passo in estado.passos:
