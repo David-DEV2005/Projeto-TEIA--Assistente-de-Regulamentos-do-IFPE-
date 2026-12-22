@@ -21,7 +21,7 @@ Os tempos de espera foram encurtados na edição.
 
 Com o Ollama em execução e um ambiente virtual ativo, rode na raiz do projeto.
 Use `ollama list` para escolher um modelo local em `LLM_MODEL` no arquivo
-`.env` (copie `.env.example` se necessário). O padrão é `llama3.2`.
+`.env` (copie `.env.example` se necessário). O padrão é `qwen3.5:9b`.
 
 ```bash
 python -m pip install -r requirements-agente.txt
@@ -56,7 +56,7 @@ flowchart TD
     end
     subgraph localpc["PC da equipe"]
         W["Worker Python"] --> G["Agente"]
-        G <--> O["Ollama · Neo 9B"]
+        G <--> O["Ollama · Qwen3.5 9B"]
         G <--> B["Busca híbrida · BM25 e ChromaDB"]
     end
     W -->|"HTTPX · reservar e concluir"| F
@@ -291,7 +291,7 @@ O pipeline tem três etapas, mapeadas nos diretórios de `src/`:
    (semântica) combinadas por *Reciprocal Rank Fusion* (RRF).
 3. **Geração** (`src/rag/`) — recupera os trechos mais relevantes, monta o prompt com
    instruções de fidelidade (responder só com base nos trechos, citar fontes, recusar
-   quando não houver respaldo) e gera a resposta com o `llama3.2` via Ollama, em
+   quando não houver respaldo) e gera a resposta com o `qwen3.5:9b` via Ollama, em
    temperatura baixa (0.1). As fontes citadas na resposta são verificadas contra os
    metadados dos trechos recuperados.
 
@@ -317,7 +317,7 @@ fontes e um painel de detalhes com os trechos recuperados, tempos e número de t
 
 - Python 3.14 de 64 bits para a instalação completa no Windows
 - [Ollama](https://ollama.com) rodando localmente, com os modelos:
-  - `llama3.2` (geração)
+  - `qwen3.5:9b` (geração)
   - `bge-m3` (embeddings)
 - O PDF do edital (ou edital equivalente) para a ingestão
 
@@ -337,13 +337,13 @@ As configurações do `.env` (com os valores usados no desenvolvimento):
 
 ```
 LLM_PROVIDER=ollama       # único provedor suportado
-LLM_MODEL=llama3.2
+LLM_MODEL=qwen3.5:9b
 EMBEDDING_MODEL=bge-m3
 CHUNKING=titulo            # estratégia de chunk (titulo | fixo)
 RETRIEVAL=hibrida         # modo de busca (vetorial | bm25 | hibrida)
 TOP_K=5                    # trechos recuperados por pergunta
 PROMPT_VERSION=v3
-NUM_CTX=8192               # contexto do llama3.2
+NUM_CTX=8192               # contexto do qwen3.5:9b
 TEMPERATURE=0.1
 ```
 
@@ -353,7 +353,7 @@ Coloque o PDF do edital em `data/raw/` e, com o Ollama rodando:
 
 ```bash
 # Se necessário, execute ollama serve em outro terminal
-ollama pull llama3.2
+ollama pull qwen3.5:9b
 ollama pull bge-m3
 
 python src/ingestion/extrair_texto.py     # data/processed/paginas.json
