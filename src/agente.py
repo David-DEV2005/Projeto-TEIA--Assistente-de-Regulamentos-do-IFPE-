@@ -109,6 +109,7 @@ def executar(pergunta, sessao):
     inicio = {"role": "user", "content": pergunta}
     mensagens = [{"role": "system", "content": SISTEMA}, *sessao.historico, inicio]
     evidencias = []
+    consultas = []
     calculo = None
     resposta = "Limite de passos atingido. Reformule o pedido."
     for numero in range(1, LIMITE + 1):
@@ -130,8 +131,9 @@ def executar(pergunta, sessao):
             if isinstance(entrada, Final):
                 resposta = entrada.resposta
                 # Uma simulação isolada não autoriza conclusões sobre a inscrição.
-                if calculo and len(evidencias) == 1:
-                    resposta = calculo
+                if consultas or calculo:
+                    partes = ([calculo] if calculo else []) + consultas
+                    resposta = "\n\n".join(dict.fromkeys(partes))
                 passo["resultado"] = resposta
                 break
             if isinstance(entrada, Rascunho):
@@ -146,6 +148,8 @@ def executar(pergunta, sessao):
                 passo["resultado"] = resposta
                 break
             evidencias.append(resultado)
+            if isinstance(entrada, Busca):
+                consultas.append(resultado.partition("\nFontes: ")[0])
             if isinstance(entrada, Renda):
                 total = f"{entrada.total:,.2f}".translate(str.maketrans(".,", ",."))
                 unidade = "pessoa" if entrada.pessoas == 1 else "pessoas"

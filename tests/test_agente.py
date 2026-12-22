@@ -115,6 +115,6 @@ def test_rag_bm25_com_um_trecho(tmp_path, monkeypatch):
     monkeypatch.setattr(busca_hibrida, "_cache", {})
     monkeypatch.setenv("RETRIEVAL", "bm25")
     monkeypatch.setenv("CHUNKING", "titulo")
-    retorno = SimpleNamespace(encontrou=True, resposta=trecho["texto"], trechos_usados=[])
+    retorno = SimpleNamespace(encontrou=True, resposta=trecho["texto"], trechos_usados=[1])
     monkeypatch.setattr(gerar, "gerar_validado", lambda *_: (retorno, 1, ""))
     assert "Item fictício (p. 7)" in agente.consultar(agente.Busca(pergunta="inscrição"))

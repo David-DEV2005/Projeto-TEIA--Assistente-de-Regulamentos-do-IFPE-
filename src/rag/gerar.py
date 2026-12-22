@@ -6,6 +6,8 @@ No codigo:
   from src.rag.gerar import responder
 """
 import os
+import re
+from decimal import Decimal
 import sys
 import time
 from pathlib import Path
@@ -56,6 +58,44 @@ def gerar_validado(prompt, n_trechos):
     return None, TENTATIVAS, erro
 
 
+def valores(texto):
+    return {Decimal(v.replace(".", "").replace(",", ".")) for v in
+            re.findall(r"R\$\s*(\d+(?:\.\d{3})*(?:,\d{1,2})?)", texto)}
+
+
+def conferir_resposta(r, resultados, pergunta):
+    """Confere o suporte das citações antes de publicar uma resposta afirmativa."""
+    if not r.encontrou:
+        return
+    textos = [" ".join(resultados[n - 1]["texto"].split()) for n in r.trechos_usados]
+    if not textos or not valores(r.resposta) <= valores(" ".join(textos)):
+        r.encontrou = False
+        r.resposta = "Não consegui confirmar essa informação nos trechos citados."
+        return
+    # Preservar a redação da condição do CadÚnico quando a resposta tratar desse grupo.
+    geral = (re.search(r"isen[çc][ãa]o", pergunta, re.I)
+             and re.search(r"document|comprovan", pergunta, re.I)
+             and not re.search(r"PROEJA|PROIFPE|Mulheres Mil|campo|ind[íi]gen|quilomb|50|Partiu", pergunta, re.I))
+    if geral or re.search(r"\b(?:NIS|Cad[ÚU]nico|Cadastro Único)\b", r.resposta, re.I):
+        for texto in textos:
+            regra = re.search(r"Ao acessar a Área da Pessoa Candidata,[^.]*CPF[^.]*\. O NIS poderá [^.]+\.", texto)
+            if regra:
+                if geral:
+                    r.resposta = (
+                        "Os documentos para isenção variam conforme o grupo do Anexo C.\n\n"
+                        "Para famílias de baixa renda inscritas no CadÚnico, vale a seguinte regra.\n"
+                        + regra.group() +
+                        "\n\nSe você faz parte de outro grupo, qual é ele? Assim posso consultar "
+                        "os documentos específicos para o seu caso."
+                    )
+                    break
+                linhas = [linha for linha in r.resposta.splitlines()
+                          if not re.search(r"\bNIS\b", linha, re.I)]
+                linhas.append("\nCadÚnico — " + regra.group())
+                r.resposta = "\n".join(linhas).strip()
+                break
+
+
 def responder(pergunta, selecao=None, versao=None, k=None):
     versao = versao or os.getenv("PROMPT_VERSION", "v3")
     k = k or int(os.getenv("TOP_K", "5"))
@@ -82,10 +122,9 @@ def responder(pergunta, selecao=None, versao=None, k=None):
             saida.update(encontrou=False, resposta="Não consegui montar uma resposta válida. Tente reformular a pergunta.")
             usados = []
         else:
+            conferir_resposta(r, resultados, pergunta)
             saida.update(encontrou=r.encontrou, resposta=r.resposta.strip())
             usados = r.trechos_usados if r.encontrou else []
-            if r.encontrou and not usados:           # respondeu mas nao disse em que se baseou
-                usados, saida["citacao_automatica"] = list(range(1, min(2, len(resultados)) + 1)), True
     t_llm = time.time() - t1
 
     vistos, fontes = set(), []
@@ -117,7 +156,7 @@ def main():
             print(f"  - {f['rotulo']}")
     print(f"\n(busca {s['tempos']['busca']}s | LLM {s['tempos']['llm']}s | tentativas: {s['tentativas']}"
           + (f" | erro: {s['erro']}" if s["erro"] else "")
-          + (" | citação automática" if s.get("citacao_automatica") else "") + ")")
+          + ")")
 
 
 if __name__ == "__main__":
