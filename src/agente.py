@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.rastros import etapa
-from src.rag.ofertas import curso_consultado, listar_ofertas
+from src.rag.ofertas import consultar_ofertas
 
 load_dotenv()
 LIMITE = 6
@@ -94,9 +94,9 @@ def consultar(entrada):
         valor = (Decimal(str(entrada.total)) / entrada.pessoas).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP)
         return f"Renda mensal por pessoa: R$ {valor:.2f}".replace(".", ",")
-    curso = curso_consultado(entrada.pergunta)
-    if curso:
-        return listar_ofertas(curso)
+    oferta = consultar_ofertas(entrada.pergunta)
+    if oferta:
+        return oferta
     from src.rag.gerar import responder
     dados = responder(entrada.pergunta, versao="v3")
     if not dados["encontrou"] or not dados["fontes"]:
@@ -117,7 +117,7 @@ def executar(pergunta, sessao):
     consultas = []
     calculo = None
     resposta = "Limite de passos atingido. Reformule o pedido."
-    oferta = len(pergunta) <= 500 and curso_consultado(pergunta)
+    oferta = consultar_ofertas(pergunta) if len(pergunta) <= 500 else None
     for numero in range(1, LIMITE + 1):
         passo = {"passo": numero}
         sessao.passos.append(passo)
@@ -149,7 +149,7 @@ def executar(pergunta, sessao):
                 passo["resultado"] = resposta
                 break
             try:
-                resultado = consultar(entrada)
+                resultado = oferta or consultar(entrada)
             except Exception as erro:
                 resposta = f"Falha na consulta ({type(erro).__name__}). Verifique índice e modelos."
                 passo["resultado"] = resposta

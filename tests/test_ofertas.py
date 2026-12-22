@@ -14,7 +14,9 @@ from src.rag import ofertas
     "onde sao ofertados os cursos de ads ou analise e desenvolvimento de sistemas",
 ])
 def test_ofertas_sem_limite_de_trechos(tmp_path, monkeypatch, pergunta):
-    linhas = [dict(anexo="A", curso=ofertas.ADS, campus=f"Campus {i}", turno="noite",
+    linhas = [dict(anexo="A", curso="Tecnologia em Análise e Desenvolvimento de Sistemas",
+                   grupos={**dict.fromkeys("ABCDEFGHIJ", 0), "AC": 10},
+                   tabela="Graduação", local="campus", campus=f"Campus {i}", turno="noite",
                    total_vagas=10, pagina=58 + i // 3) for i in range(6)]
     linhas.append(dict(linhas[0], curso="Tecnologia em Sistemas para Internet", campus="Outro"))
     tabela = tmp_path / "tabelas.json"
@@ -32,15 +34,15 @@ def test_ofertas_sem_limite_de_trechos(tmp_path, monkeypatch, pergunta):
 
 @pytest.mark.parametrize("pergunta", [
     "Onde faço a inscrição para ADS?", "Gere um requerimento sobre ADS no campus Paulista",
-    "Onde tem Sistemas para Internet?", "Onde será minha prova de ADS?",
+    "Qual o prazo para matrícula?", "Onde será minha prova de ADS?",
 ])
 def test_outras_intencoes_seguem_para_agente(pergunta):
-    assert ofertas.curso_consultado(pergunta) is None
+    assert ofertas.consultar_ofertas(pergunta) is None
 
 
 @pytest.mark.skipif(not ofertas.TABELAS.exists(), reason="Requer edital processado")
 def test_ads_edital_2027_1():
-    resposta = ofertas.listar_ofertas(ofertas.ADS)
+    resposta = ofertas.consultar_ofertas("Onde tem ADS?")
     assert "177 vagas em 5 campi" in resposta
     for campus in ["Belo Jardim", "Garanhuns", "Jaboatão dos Guararapes", "Palmares", "Paulista"]:
         assert resposta.count(campus) == 1
